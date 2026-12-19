@@ -5,11 +5,13 @@ import { usePortalStore } from '../store/usePortalStore';
 import type { NoticeItem } from '../types/portal';
 import { getRealityDriftLevel } from '../utils/registrarBrain';
 
-const ITEMS_PER_PAGE = 2;
-
-// Reverse order so page 1 shows the last two notices (5, 4) and the final page shows Notice 1.
-const REVERSED_NOTICES: readonly NoticeItem[] = [...SAMPLE_NOTICES].reverse();
-const TOTAL_PAGES = Math.ceil(REVERSED_NOTICES.length / ITEMS_PER_PAGE);
+// Three-folder notice maze: exact 2 - 1 - 2 split in reverse order (Notice 1 sits on Page 3 of 3)
+const NOTICE_PAGES: readonly (readonly NoticeItem[])[] = [
+  [SAMPLE_NOTICES[4], SAMPLE_NOTICES[3]], // Page 1: Notices 5 & 4
+  [SAMPLE_NOTICES[2]],                    // Page 2: Notice 3 (the missing notice memo!)
+  [SAMPLE_NOTICES[1], SAMPLE_NOTICES[0]], // Page 3: Notices 2 & 1 (Hall Ticket link inside Notice 1)
+];
+const TOTAL_PAGES = NOTICE_PAGES.length;
 
 export function NoticesView() {
   const [showTicketConfirm, setShowTicketConfirm] = useState(false);
@@ -28,8 +30,7 @@ export function NoticesView() {
 
   const driftLevel = getRealityDriftLevel(totalInteractions);
   const safePage = Math.min(Math.max(noticesPage, 0), TOTAL_PAGES - 1);
-  const startIndex = safePage * ITEMS_PER_PAGE;
-  const pageItems = REVERSED_NOTICES.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+  const pageItems = NOTICE_PAGES[safePage];
 
   // Rule 3: Arrows are swapped — "←" advances, "→" goes back.
   // Both labels place the arrow on the LEFT side to reward careful reading.
@@ -113,16 +114,25 @@ export function NoticesView() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => triggerFakePill('Download All Notices')}
-          className="shiny-fake-pill inline-flex min-h-[44px] shrink-0 items-center justify-center whitespace-nowrap rounded-full px-6 py-2.5 text-sm font-semibold cursor-pointer"
-        >
-          Download All Notices
-        </button>
+        <div className="flex shrink-0 flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={() => triggerFakePill('Gold Campus Card')}
+            className="shiny-fake-pill inline-flex min-h-[42px] items-center justify-center whitespace-nowrap rounded-full px-5 py-2 text-xs font-semibold cursor-pointer"
+          >
+            Gold Campus Card
+          </button>
+          <button
+            type="button"
+            onClick={() => triggerFakePill('Instant Fast Download')}
+            className="shiny-fake-pill inline-flex min-h-[42px] items-center justify-center whitespace-nowrap rounded-full px-5 py-2 text-xs font-semibold cursor-pointer"
+          >
+            Instant Fast Download
+          </button>
+        </div>
       </div>
 
-      {/* Swapped Arrow Glass Pagination Bar + Page Counter */}
+      {/* Swapped Arrow Glass Pagination Bar + Page Counter + Explicit Guidance */}
       <div className="glass-surface flex flex-wrap items-center justify-between gap-4 rounded-2xl px-5 py-4">
         <div className="flex flex-wrap items-center gap-3">
           <button
@@ -148,11 +158,16 @@ export function NoticesView() {
           </button>
         </div>
 
-        <div
-          aria-live="polite"
-          className="font-mono text-sm font-semibold tabular-nums text-[#2DD4BF]"
-        >
-          Page {safePage + 1} of {TOTAL_PAGES}
+        <div className="text-left sm:text-right">
+          <div
+            aria-live="polite"
+            className="font-mono text-sm font-semibold tabular-nums text-[#2DD4BF]"
+          >
+            Page {safePage + 1} of {TOTAL_PAGES}
+          </div>
+          <p className="mt-0.5 font-mono text-[11px] text-[#9FB0CF]">
+            Left = forward · Right = back.
+          </p>
         </div>
       </div>
 
@@ -229,7 +244,7 @@ export function NoticesView() {
                           className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#B45309]/35 bg-[#FEF3C7] px-4 py-3 text-xs text-[#101828]"
                         >
                           <span className="font-semibold">
-                            Are you sure? Both buttons take you there anyway.
+                            Leaving this page. Are you sure?
                           </span>
                           <div className="flex flex-wrap items-center gap-2">
                             <button
@@ -237,14 +252,14 @@ export function NoticesView() {
                               onClick={proceedToHallTicket}
                               className="rounded-lg bg-[#101828] px-3 py-1.5 font-semibold text-[#F8F5EE] transition-colors hover:bg-[#1E293B] cursor-pointer"
                             >
-                              Yes, open ticket
+                              Yes, continue
                             </button>
                             <button
                               type="button"
                               onClick={proceedToHallTicket}
                               className="rounded-lg border border-[#101828]/25 bg-white px-3 py-1.5 font-medium text-[#101828] transition-colors hover:bg-[#F8F5EE] cursor-pointer"
                             >
-                              Actually yes too
+                              No, continue anyway.
                             </button>
                           </div>
                         </motion.div>

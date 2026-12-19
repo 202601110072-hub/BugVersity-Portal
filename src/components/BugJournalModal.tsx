@@ -76,6 +76,17 @@ export function BugJournalModal() {
             </div>
 
             <div className="mt-6 space-y-6">
+              {displayedXp >= 100 && (
+                <div className="holo-cleared-badge flex flex-wrap items-center justify-between gap-3 rounded-xl px-4 py-3 text-xs font-bold tracking-wider">
+                  <span className="font-display text-sm tracking-wide">
+                    BUGVERSITY CLEARED
+                  </span>
+                  <span className="font-mono text-[11px] font-semibold">
+                    100% XP · {currentRank}
+                  </span>
+                </div>
+              )}
+
               {/* Bugversity Rank Ladder */}
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                 {BUGVERSITY_RANKS.map((rank) => {

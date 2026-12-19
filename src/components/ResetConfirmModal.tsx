@@ -49,7 +49,7 @@ export function ResetConfirmModal() {
                 id="reset-modal-title"
                 className="font-display text-xl font-bold text-[#F4F6FB]"
               >
-                Reset BugVersity Portal?
+                Reset the portal and lose your debugging progress?
               </h2>
               <button
                 type="button"
@@ -62,8 +62,8 @@ export function ResetConfirmModal() {
             </div>
 
             <p className="text-sm leading-relaxed text-[#CBD5E1]">
-              Either option below clears your name, Confusion count, achievements, XP, toast
-              queue, and returns you to Home. Choose your preferred exit style.
+              Either option returns you to Home, page 1 of Notices, and clears your Confusion
+              count, XP, and achievements. Choose your preferred exit style.
             </p>
 
             <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
@@ -71,16 +71,16 @@ export function ResetConfirmModal() {
                 ref={calmBtnRef}
                 type="button"
                 onClick={() => resetPortal(false)}
-                className="min-h-[42px] rounded-lg border border-[#2C4070] bg-[#15213F] px-4 py-2 text-sm font-medium text-[#F4F6FB] transition-colors hover:border-[#A7B6D4] cursor-pointer"
+                className="min-h-[42px] rounded-xl border border-white/15 bg-[#15213F] px-4 py-2 text-sm font-medium text-[#F4F6FB] transition-colors hover:border-[#2DD4BF]/60 cursor-pointer"
               >
-                Reset calmly
+                Reset everything
               </button>
               <button
                 type="button"
                 onClick={() => resetPortal(true)}
-                className="min-h-[42px] rounded-lg border border-[#F59E0B] bg-[#F59E0B] px-5 py-2 text-sm font-semibold text-[#0B1224] transition-colors hover:bg-[#FBBF24] cursor-pointer"
+                className="min-h-[42px] rounded-xl border border-[#F59E0B] bg-[#F59E0B] px-5 py-2 text-sm font-semibold text-[#0B1224] transition-colors hover:bg-[#FBBF24] cursor-pointer"
               >
-                Reset dramatically
+                Reset, but dramatically.
               </button>
             </div>
           </motion.div>

@@ -5,6 +5,7 @@ import {
   VIEW_LABELS,
   getNextView,
   getOffsetTarget,
+  getPrevView,
 } from '../data/portalData';
 import type {
   AchievementId,
@@ -571,20 +572,15 @@ export const usePortalStore = create<PortalState>((set, get) => ({
   },
 
   floatingHome: () => {
-    const { currentView, lastNonHomeView, addToast, soundEnabled } = get();
-    const fallbackTarget: Exclude<ViewId, 'home'> =
-      lastNonHomeView && lastNonHomeView !== currentView
-        ? lastNonHomeView
-        : currentView === 'timetable'
-          ? 'notices'
-          : 'timetable';
+    const { currentView, addToast, soundEnabled } = get();
+    const backwardTarget = getPrevView(currentView);
 
     playSound('tab', soundEnabled);
     set((state) => {
       const nextTotal = state.totalInteractions + 1;
       const nextVisits = {
         ...state.departmentVisits,
-        [fallbackTarget]: state.departmentVisits[fallbackTarget] + 1,
+        [backwardTarget]: state.departmentVisits[backwardTarget] + 1,
       };
       const shouldAudit = !state.auditEverTriggered && nextTotal >= AUDIT_THRESHOLD;
       const nextState: PortalState = {
@@ -592,7 +588,7 @@ export const usePortalStore = create<PortalState>((set, get) => ({
         previousView: currentView,
         lastNonHomeView: currentView !== 'home' ? currentView : state.lastNonHomeView,
         lastClickedTab: null,
-        currentView: fallbackTarget,
+        currentView: backwardTarget,
         navigationAttempts: state.navigationAttempts + 1,
         departmentVisits: nextVisits,
         totalInteractions: nextTotal,
@@ -605,7 +601,7 @@ export const usePortalStore = create<PortalState>((set, get) => ({
         previousView: nextState.previousView,
         lastNonHomeView: nextState.lastNonHomeView,
         lastClickedTab: null,
-        currentView: fallbackTarget,
+        currentView: backwardTarget,
         navigationAttempts: nextState.navigationAttempts,
         departmentVisits: nextState.departmentVisits,
         totalInteractions: nextTotal,
@@ -617,12 +613,7 @@ export const usePortalStore = create<PortalState>((set, get) => ({
       };
     });
 
-    addToast(
-      lastNonHomeView
-        ? `Home returned to ${VIEW_LABELS[fallbackTarget]}.`
-        : `No earlier page yet — detoured to ${VIEW_LABELS[fallbackTarget]}.`,
-      'nav',
-    );
+    addToast(`Home stepped backward to ${VIEW_LABELS[backwardTarget]}.`, 'nav');
   },
 
   triggerFakePill: (label) => {
@@ -709,7 +700,7 @@ export const usePortalStore = create<PortalState>((set, get) => ({
     }));
     get().addToast(
       withConfetti
-        ? 'Portal reset with maximum drama.'
+        ? 'Everything is fine now. Probably.'
         : 'Portal reset. Everything is calm again.',
       'reset',
     );

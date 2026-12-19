@@ -13,6 +13,7 @@ import { MitaoeCrest } from './MitaoeCrest';
 import { PortalUtilities } from './PortalUtilities';
 import { RegistrarPanel } from './RegistrarPanel';
 import { ResetConfirmModal } from './ResetConfirmModal';
+import { RoamingBug } from './RoamingBug';
 import { SurvivalCertificateModal } from './SurvivalCertificateModal';
 import { ToastStack } from './ToastStack';
 
@@ -115,6 +116,14 @@ export function AppShell({ children }: AppShellProps) {
 
   return (
     <div className="relative flex min-h-screen flex-col overflow-x-clip bg-[#070B18] text-[#F4F6FB]">
+      {/* Accessible Skip Link */}
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-[#F59E0B] focus:px-4 focus:py-2 focus:text-xs focus:font-bold focus:text-[#070B18]"
+      >
+        Skip to main content
+      </a>
+
       {/* Subtle drifting midnight-campus ambient spotlight (compositor-only, responds to Reality Drift) */}
       <div
         aria-hidden="true"
@@ -300,15 +309,19 @@ export function AppShell({ children }: AppShellProps) {
       </header>
 
       {/* Main content container */}
-      <main className="relative z-10 mx-auto w-full max-w-7xl flex-1 px-4 pb-16 pt-6 sm:px-6 sm:pt-8 lg:px-8">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="relative z-10 mx-auto w-full max-w-7xl flex-1 px-4 pb-16 pt-6 sm:px-6 sm:pt-8 lg:px-8 focus:outline-none"
+      >
         <PortalUtilities />
         {children}
       </main>
 
-      {/* Quiet Footer with required challenge disclaimer + Easter Egg #3 */}
+      {/* Quiet Footer with required challenge disclaimer, Emergency Exit, + Easter Egg #3 */}
       <footer className="relative z-10 border-t border-white/10 bg-[#050812]/80 px-4 pb-28 pt-7 text-center text-xs text-[#9FB0CF] backdrop-blur-md sm:pb-12">
         <p className="font-medium text-[#E2E8F0]">
-          Built for the MITAOE BUG_03 challenge.{' '}
+          Fictional demo for MITAOE ·{' '}
           <button
             type="button"
             onClick={() =>
@@ -319,21 +332,33 @@ export function AppShell({ children }: AppShellProps) {
             }
             className="underline decoration-[#2DD4BF]/50 underline-offset-4 transition-colors hover:text-[#FDE68A] hover:decoration-[#FBBF24] cursor-pointer"
           >
-            No real student data used.
+            No real student data.
           </button>
         </p>
-        <p className="mt-1.5 text-[11px] text-[#7D91B8]">
-          Fictional departments &amp; humour aimed purely at the portal · Audio is optional and off by default.
-        </p>
+        <div className="mt-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] text-[#7D91B8]">
+          <span>Audio is optional and off by default.</span>
+          <button
+            type="button"
+            onClick={() =>
+              navigateDirect(
+                'hallticket',
+                'Emergency Exit opened Hall Ticket without resetting progress.',
+              )
+            }
+            className="font-medium text-[#99F6E4] underline decoration-[#2DD4BF]/60 underline-offset-4 transition-colors hover:text-white cursor-pointer"
+          >
+            Emergency Exit
+          </button>
+        </div>
       </footer>
 
-      {/* Awkward floating round Back & Home controls + subtle animated compass dial (bottom-left) */}
+      {/* Awkward floating round Back & Home controls + wrong-way animated compass dial (bottom-left) */}
       <div className="fixed bottom-4 left-4 z-40 flex items-center gap-2.5 sm:bottom-6 sm:left-6">
         <div className="glass-surface flex items-center gap-2 rounded-full p-1.5">
           <button
             type="button"
             onClick={floatingBack}
-            title="Back (actually steps forward)"
+            title="Back (moves forward)"
             aria-label="Back"
             className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#FBBF24]/50 bg-gradient-to-b from-[#1E2E54] to-[#0C1329] text-[#FDE68A] shadow-inner transition-transform duration-150 hover:scale-105 hover:border-[#FDE68A] hover:text-white active:scale-95 cursor-pointer"
           >
@@ -343,23 +368,26 @@ export function AppShell({ children }: AppShellProps) {
           <button
             type="button"
             onClick={floatingHome}
-            title="Home (returns to previous view)"
+            title="Home (moves backward)"
             aria-label="Home"
             className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-gradient-to-b from-[#162244] to-[#0A1024] text-[#F8F5EE] shadow-inner transition-transform duration-150 hover:scale-105 hover:border-[#2DD4BF]/65 hover:text-[#99F6E4] active:scale-95 cursor-pointer"
           >
             <Home className="h-4 w-4" aria-hidden="true" />
           </button>
 
-          {/* Subtle animated compass / direction dial */}
+          {/* Animated compass that visibly spins the wrong way */}
           <span
             aria-hidden="true"
-            title="Misleading campus compass"
+            title="Misleading campus compass — spins the wrong way"
             className="hidden h-9 w-9 items-center justify-center rounded-full border border-[#2DD4BF]/30 bg-[#070B18]/80 text-[#2DD4BF] sm:inline-flex"
           >
             <Compass className="compass-needle-sway h-4 w-4" />
           </span>
         </div>
       </div>
+
+      {/* Roaming Elusive Fifth Bug (appears after 3 discoveries, holds still on keyboard focus) */}
+      <RoamingBug />
 
       {/* Scripted Help Desk floating chat (bottom-right) */}
       <HelpDeskWidget />

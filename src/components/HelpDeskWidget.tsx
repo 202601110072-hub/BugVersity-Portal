@@ -51,8 +51,16 @@ export function HelpDeskWidget() {
     const trimmed = text.trim();
     if (!trimmed) return;
 
-    const reply = HELP_DESK_REPLIES[replyIndex % HELP_DESK_REPLIES.length];
-    setReplyIndex((prev) => prev + 1);
+    let reply: string;
+    if (/hall\s*ticket/i.test(trimmed)) {
+      reply = 'Great question. Have you tried the page you are already on?';
+    } else if (/^yes[.!?\s]*$/i.test(trimmed)) {
+      reply = 'Excellent. Try the page you were on before that.';
+    } else {
+      reply = HELP_DESK_REPLIES[replyIndex % HELP_DESK_REPLIES.length];
+      setReplyIndex((prev) => prev + 1);
+    }
+
     setMessages((prev) => [
       ...prev,
       { id: `u-${Date.now()}`, sender: 'user', text: trimmed },
@@ -121,29 +129,44 @@ export function HelpDeskWidget() {
             <div className="flex flex-wrap gap-1.5 border-t border-[#1E2E54] px-4 pt-3">
               <button
                 type="button"
-                onClick={() => sendMessage('Where is my hall ticket?')}
+                onClick={() => sendMessage('Where is the hall ticket?')}
                 className="rounded-md border border-[#2C4070] bg-[#0B1224] px-2.5 py-1 text-[11px] text-[#CBD5E1] transition-colors hover:border-[#F59E0B]/50 hover:text-white cursor-pointer"
               >
-                Where is my hall ticket?
+                Where is the hall ticket?
               </button>
               <button
                 type="button"
-                onClick={() => sendMessage('Why do tabs jump ahead?')}
+                onClick={() => sendMessage('Yes.')}
                 className="rounded-md border border-[#2C4070] bg-[#0B1224] px-2.5 py-1 text-[11px] text-[#CBD5E1] transition-colors hover:border-[#F59E0B]/50 hover:text-white cursor-pointer"
               >
-                Why do tabs jump ahead?
+                Yes.
               </button>
             </div>
 
-            {/* Always visible rescue link */}
-            <div className="px-4 py-2.5">
+            {/* Always visible rescue link + Emergency Exit */}
+            <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
               <button
                 type="button"
                 onClick={() => setShowRealLinks((prev) => !prev)}
                 className="text-xs font-medium text-[#FDE68A] underline decoration-[#F59E0B] underline-offset-4 transition-colors hover:text-white cursor-pointer"
               >
-                {showRealLinks ? 'Hide the real links' : 'Show me the real links'}
+                {showRealLinks ? 'Hide the real links' : 'Show me the real links.'}
               </button>
+              <button
+                type="button"
+                onClick={() => {
+                  navigateDirect(
+                    'hallticket',
+                    'Emergency Exit opened Hall Ticket without resetting progress.',
+                  );
+                  setOpen(false);
+                }}
+                className="text-[11px] font-medium text-[#99F6E4] underline decoration-[#2DD4BF]/70 underline-offset-4 transition-colors hover:text-white cursor-pointer"
+              >
+                Emergency Exit
+              </button>
+            </div>
+            <div className="px-4 pb-2.5">
 
               {showRealLinks && (
                 <div className="mt-2.5 grid grid-cols-2 gap-1.5 rounded-lg border border-[#1E2E54] bg-[#0B1224] p-2.5 text-xs">
@@ -227,7 +250,7 @@ export function HelpDeskWidget() {
         )}
       </AnimatePresence>
 
-      {/* Floating toggle button */}
+      {/* Floating toggle button with visible "Need help?" bubble */}
       <button
         type="button"
         onClick={() => {
@@ -237,13 +260,19 @@ export function HelpDeskWidget() {
           });
         }}
         aria-expanded={open}
-        aria-label={open ? 'Close Help Desk chat' : 'Open Help Desk chat'}
-        className="ml-auto inline-flex h-12 w-12 items-center justify-center rounded-full border border-[#F59E0B]/45 bg-[#101A32]/95 text-[#FDE68A] shadow-lg shadow-black/45 backdrop-blur-md transition-transform duration-150 hover:scale-105 hover:border-[#FBBF24] hover:text-[#FBBF24] active:scale-95 cursor-pointer"
+        aria-label={open ? 'Close Help Desk chat' : 'Need help? Open Help Desk chat'}
+        className="ml-auto inline-flex min-h-[46px] items-center gap-2 rounded-full border border-[#F59E0B]/50 bg-[#0C1329]/95 px-4 py-2.5 text-xs font-semibold text-[#FDE68A] shadow-lg shadow-black/45 backdrop-blur-md transition-transform duration-150 hover:scale-105 hover:border-[#FBBF24] hover:text-white active:scale-95 cursor-pointer"
       >
         {open ? (
-          <X className="h-5 w-5" aria-hidden="true" />
+          <>
+            <X className="h-4 w-4" aria-hidden="true" />
+            <span>Close</span>
+          </>
         ) : (
-          <MessageSquare className="h-5 w-5" aria-hidden="true" />
+          <>
+            <MessageSquare className="h-4 w-4 text-[#2DD4BF]" aria-hidden="true" />
+            <span>Need help?</span>
+          </>
         )}
       </button>
     </div>

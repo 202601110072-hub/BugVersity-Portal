@@ -159,10 +159,10 @@ export function HomeView() {
 
               <button
                 type="button"
-                onClick={() => triggerFakePill('Apply Now')}
+                onClick={() => triggerFakePill('Scholarship Open')}
                 className="shiny-fake-pill inline-flex min-h-[40px] items-center justify-center whitespace-nowrap rounded-full px-5 py-2 text-xs font-semibold cursor-pointer"
               >
-                Apply Now
+                Scholarship Open
               </button>
             </div>
 
@@ -208,8 +208,11 @@ export function HomeView() {
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -4 }}
                     transition={{ duration: 0.16 }}
-                    className="border-t border-[#D8D1C2] pt-2.5 text-xs"
+                    className="space-y-1 border-t border-[#D8D1C2] pt-2.5 text-xs"
                   >
+                    <p className="text-[#475569]">
+                      Skipping is a state of mind. Try a plain link below.
+                    </p>
                     <button
                       type="button"
                       onClick={() =>
@@ -220,7 +223,7 @@ export function HomeView() {
                       }
                       className="font-semibold text-[#0F766E] underline decoration-[#0F766E] underline-offset-4 transition-colors hover:text-[#101828] cursor-pointer"
                     >
-                      Actually open Hall Ticket (plain real link)
+                      Open Hall Ticket
                     </button>
                   </motion.div>
                 )}
@@ -258,7 +261,7 @@ export function HomeView() {
                   className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#B45309]/35 bg-[#FEF3C7] px-4 py-3 text-xs text-[#101828]"
                 >
                   <span className="font-semibold">
-                    Are you sure you want to open Notices?
+                    Leaving this page. Are you sure?
                   </span>
                   <div className="flex flex-wrap items-center gap-2">
                     <button
@@ -273,7 +276,7 @@ export function HomeView() {
                       onClick={proceedToNotices}
                       className="rounded-lg border border-[#101828]/25 bg-white px-3 py-1.5 font-medium text-[#101828] transition-colors hover:bg-[#F8F5EE] cursor-pointer"
                     >
-                      No, still open Notices
+                      No, continue anyway.
                     </button>
                   </div>
                 </motion.div>
@@ -300,13 +303,22 @@ export function HomeView() {
             <p className="text-xs text-[#A7B6D4]">
               Need the official exam schedule or hall ticket? Follow plain underlined text links.
             </p>
-            <button
-              type="button"
-              onClick={() => triggerFakePill('Request 0.1% Grace')}
-              className="shiny-fake-pill inline-flex min-h-[42px] items-center justify-center whitespace-nowrap rounded-full px-5 py-2 text-xs font-semibold cursor-pointer"
-            >
-              Request 0.1% Grace
-            </button>
+            <div className="flex flex-wrap gap-2.5">
+              <button
+                type="button"
+                onClick={() => triggerFakePill('Fast-Track Pass')}
+                className="shiny-fake-pill inline-flex min-h-[40px] items-center justify-center whitespace-nowrap rounded-full px-4 py-2 text-xs font-semibold cursor-pointer"
+              >
+                Fast-Track Pass
+              </button>
+              <button
+                type="button"
+                onClick={() => triggerFakePill('Apply for Hostel')}
+                className="shiny-fake-pill inline-flex min-h-[40px] items-center justify-center whitespace-nowrap rounded-full px-4 py-2 text-xs font-semibold cursor-pointer"
+              >
+                Apply for Hostel
+              </button>
+            </div>
           </div>
         </aside>
       </div>

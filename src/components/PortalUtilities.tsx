@@ -113,17 +113,21 @@ export function PortalUtilities() {
     ? REAL_BREADCRUMB_PATHS[currentView]
     : WRONG_BREADCRUMB_PATHS[currentView];
 
-  // 7. System status: All systems confused with live timestamp while content stays identical
-  const [statusTime, setStatusTime] = useState(() => formatTimestamp(new Date()));
+  // 7. System status: All systems confused + live ticking "X seconds ago"
+  const [statusSecondsAgo, setStatusSecondsAgo] = useState(3);
+  const sessionStartedAt = usePortalStore((state) => state.sessionStartedAt);
+  const [mercyElapsed, setMercyElapsed] = useState(0);
+  const [mercyHintDismissed, setMercyHintDismissed] = useState(false);
 
   useEffect(() => {
     const interval = window.setInterval(() => {
-      setStatusTime(formatTimestamp(new Date()));
+      setStatusSecondsAgo((prev) => (prev >= 59 ? 3 : prev + 1));
+      setMercyElapsed(Math.max(0, Math.floor((Date.now() - sessionStartedAt) / 1000)));
     }, 1000);
     return () => window.clearInterval(interval);
-  }, []);
+  }, [sessionStartedAt]);
 
-  // 2. Site search with whimsical wrong results + plain real link to Hall Ticket + Easter egg #2
+  // 2. Site search with emotional wrong results + plain real link to Hall Ticket + Easter egg #2
   const [query, setQuery] = useState('');
   const [submittedQuery, setSubmittedQuery] = useState<string | null>(null);
 
@@ -166,12 +170,20 @@ export function PortalUtilities() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [submittedQuery]);
 
-  // Deterministic whimsical slice based on query length
+  // Always lead with the requested emotional matches + one playful rotated extra
   const results = submittedQuery
     ? [
+        {
+          title: 'Best match: Why is this portal like this?',
+          location: 'Emotional Archive · Permanent',
+          snippet: 'Confidence: 100%. Helpful answers: 0%.',
+        },
+        {
+          title: 'Related: The page you actually wanted',
+          location: 'Somewhere behind a plain link',
+          snippet: 'Notice 1 holds the honest shortcut on page 3 of 3.',
+        },
         WHIMSICAL_SEARCH_RESULTS[submittedQuery.length % WHIMSICAL_SEARCH_RESULTS.length],
-        WHIMSICAL_SEARCH_RESULTS[(submittedQuery.length + 2) % WHIMSICAL_SEARCH_RESULTS.length],
-        WHIMSICAL_SEARCH_RESULTS[(submittedQuery.length + 4) % WHIMSICAL_SEARCH_RESULTS.length],
       ]
     : [];
 
@@ -247,7 +259,7 @@ export function PortalUtilities() {
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search campus (good luck)..."
+              placeholder="Search the portal (results may be emotional)."
               aria-label="Search BugVersity Portal"
               className="w-full rounded-lg border border-[#1E2E54] bg-[#101A32] py-1.5 pl-8 pr-3 text-xs text-[#F4F6FB] placeholder:text-[#6B7FA6] focus:border-[#FBBF24] focus:outline-none"
             />
@@ -426,9 +438,9 @@ export function PortalUtilities() {
                   closeSearch();
                   navigateDirect('hallticket', 'Opened Hall Ticket from search rescue link.');
                 }}
-                className="font-medium text-[#FDE68A] underline decoration-[#F59E0B] underline-offset-4 transition-colors hover:text-white cursor-pointer"
+                className="font-medium text-[#FDE68A] underline decoration-[#2DD4BF] underline-offset-4 transition-colors hover:text-white cursor-pointer"
               >
-                Open Hall Ticket
+                Skip search and open Hall Ticket →
               </button>
             </div>
           </motion.div>
@@ -453,7 +465,8 @@ export function PortalUtilities() {
             aria-valuenow={displayedXp}
             aria-valuemin={0}
             aria-valuemax={100}
-            aria-label="BugVersity XP progress"
+            aria-label="BugVersity XP progress. The last 1% is in the journal."
+            title="The last 1% is in the journal."
             className="h-2 w-32 overflow-hidden rounded-full bg-white/10 sm:w-40"
           >
             <div
@@ -461,6 +474,11 @@ export function PortalUtilities() {
               className="afterhours-gradient h-full rounded-full transition-all duration-300"
             />
           </div>
+          {!bugJournalEverOpened && displayedXp >= 99 && (
+            <span className="font-mono text-[11px] text-[#2DD4BF]">
+              The last 1% is in the journal.
+            </span>
+          )}
           <button
             type="button"
             onClick={openBugJournal}
@@ -497,24 +515,66 @@ export function PortalUtilities() {
           )}
         </div>
 
-        {/* System Status: All systems confused + live updating timestamp (5 quick clicks = Diagnostics Easter egg) */}
+        {/* System Status Widget: All systems confused + live ticking seconds ago + pigeon attendance (5 quick clicks = Diagnostics Easter egg) */}
         <button
           type="button"
           onClick={handleStatusClick}
-          className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-left text-xs text-[#A7B6D4] transition-colors hover:text-[#F4F6FB] cursor-pointer"
+          className="flex shrink-0 flex-col items-start gap-0.5 text-left text-[11px] leading-snug text-[#A7B6D4] transition-colors hover:text-[#F4F6FB] lg:items-end lg:text-right cursor-pointer"
         >
           <span>
-            System status: All systems confused
+            <strong className="font-medium text-[#F8F5EE]">
+              System status: All systems confused.
+            </strong>
             {driftLevel >= 1 ? ` · ${getDriftLabel(driftLevel)}` : ''}
+            <span className="ml-2 font-mono tabular-nums text-[#FDE68A]">
+              Last updated: {statusSecondsAgo} seconds ago.
+            </span>
           </span>
-          <span aria-hidden="true" className="text-[#4F6592]">
-            ·
-          </span>
-          <span className="font-mono tabular-nums text-[#FDE68A]">
-            Updated {statusTime}
+          <span className="text-[10px] text-[#9FB0CF]">
+            Attendance: 99.9% — verified by a confident pigeon near the Alandi gate.
           </span>
         </button>
       </div>
+
+      {/* Judge Mercy System: 90s soft hint + 3m direct rescue link */}
+      <AnimatePresence initial={false}>
+        {((mercyElapsed >= 90 && !mercyHintDismissed) || mercyElapsed >= 180) && (
+          <motion.div
+            key="judge-mercy-hint"
+            role="status"
+            aria-live="polite"
+            initial={{ opacity: 0, y: -4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#2DD4BF]/35 bg-[#062629]/75 px-4 py-2.5 text-xs text-[#CCFBF1]"
+          >
+            <span>
+              Stuck? The tabs move clockwise.
+              {mercyElapsed >= 180 && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    navigateDirect('hallticket', 'Mercy rescue link opened Hall Ticket.')
+                  }
+                  className="ml-2 font-semibold text-[#FDE68A] underline decoration-[#2DD4BF] underline-offset-4 hover:text-white cursor-pointer"
+                >
+                  Take me to the Hall Ticket
+                </button>
+              )}
+            </span>
+            {mercyElapsed < 180 && (
+              <button
+                type="button"
+                onClick={() => setMercyHintDismissed(true)}
+                aria-label="Dismiss hint"
+                className="rounded p-0.5 text-[#99F6E4] hover:bg-white/10 hover:text-white cursor-pointer"
+              >
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Pre-emptive Bureaucracy contextual memo bar */}
       <AnimatePresence initial={false}>

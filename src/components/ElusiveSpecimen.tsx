@@ -27,13 +27,16 @@ export function ElusiveSpecimen() {
       return;
     }
     collectSpecimen('shy_specimen');
-    addToast('Captured Specimen #05: The Shy Fifth Specimen.', 'achievement');
+    addToast(
+      'The Bug That Knew Too Much — You chased a decorative element across an entire campus portal. Respect.',
+      'achievement',
+    );
   };
 
   return (
-    <div className="flex flex-col gap-3 rounded-2xl border border-[#1E2E54] bg-[#0E172E] p-5 sm:flex-row sm:items-center sm:justify-between">
+    <div className="glass-surface flex flex-col gap-3 rounded-2xl p-5 sm:flex-row sm:items-center sm:justify-between">
       <div className="space-y-1">
-        <p className="text-xs font-medium text-[#FBBF24]">
+        <p className="font-mono text-xs font-medium text-[#2DD4BF]">
           Optional Field Note · Specimen 05 of 05
         </p>
         <p className="text-sm text-[#CBD5E1]">
@@ -55,15 +58,15 @@ export function ElusiveSpecimen() {
           onFocus={() => setIsFocused(true)}
           onBlur={() => setIsFocused(false)}
           onClick={handleCollect}
-          className={`min-h-[42px] whitespace-nowrap rounded-lg border px-4 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+          className={`min-h-[42px] whitespace-nowrap rounded-xl border px-4 py-2 text-xs font-semibold transition-colors cursor-pointer ${
             isCollected
-              ? 'border-[#FBBF24]/50 bg-[#F59E0B]/16 text-[#FDE68A]'
+              ? 'border-[#2DD4BF]/55 bg-[#14B8A6]/20 text-[#99F6E4]'
               : isFocused
                 ? 'border-[#FBBF24] bg-[#1A294D] text-[#FFFFFF]'
-                : 'border-[#2C4070] bg-[#15213F] text-[#FDE68A] hover:border-[#F59E0B]'
+                : 'border-white/20 bg-[#111C38] text-[#FDE68A] hover:border-[#FBBF24]'
           }`}
         >
-          {isCollected ? 'Specimen #05 Logged' : 'Catch Specimen #05'}
+          {isCollected ? 'The Bug That Knew Too Much' : 'Catch Specimen #05'}
         </motion.button>
       </div>
     </div>

@@ -102,37 +102,49 @@ export function playSound(cue: SoundCue, enabled: boolean): void {
     }
 
     case 'fake': {
-      // Coin jingle into deflating balloon (~440ms)
+      // Coin jingle deflating into a sad kazoo (~460ms)
       const coin = ctx.createOscillator();
       const coinGain = ctx.createGain();
       coin.type = 'sine';
-      coin.frequency.setValueAtTime(1180, now);
-      coin.frequency.setValueAtTime(1580, now + 0.055);
+      coin.frequency.setValueAtTime(1240, now);
+      coin.frequency.setValueAtTime(1660, now + 0.055);
       coinGain.gain.setValueAtTime(0.001, now);
-      coinGain.gain.linearRampToValueAtTime(0.35, now + 0.01);
+      coinGain.gain.linearRampToValueAtTime(0.36, now + 0.01);
       coinGain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
       coin.connect(coinGain).connect(master);
       coin.start(now);
       coin.stop(now + 0.15);
 
-      const balloon = ctx.createOscillator();
-      const balloonGain = ctx.createGain();
-      balloon.type = 'sawtooth';
-      const filter = ctx.createBiquadFilter();
-      filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(1400, now + 0.12);
-      filter.frequency.exponentialRampToValueAtTime(220, now + 0.43);
+      const kazoo = ctx.createOscillator();
+      const lfo = ctx.createOscillator();
+      const lfoGain = ctx.createGain();
+      const kazooFilter = ctx.createBiquadFilter();
+      const kazooGain = ctx.createGain();
 
-      balloon.frequency.setValueAtTime(520, now + 0.12);
-      balloon.frequency.exponentialRampToValueAtTime(115, now + 0.43);
-      balloonGain.gain.setValueAtTime(0.001, now + 0.12);
-      balloonGain.gain.linearRampToValueAtTime(0.28, now + 0.15);
-      balloonGain.gain.exponentialRampToValueAtTime(0.001, now + 0.44);
+      kazoo.type = 'sawtooth';
+      kazoo.frequency.setValueAtTime(390, now + 0.12);
+      kazoo.frequency.exponentialRampToValueAtTime(135, now + 0.45);
 
-      balloon.connect(filter).connect(balloonGain).connect(master);
-      balloon.start(now + 0.12);
-      balloon.stop(now + 0.45);
-      activeNodes.push(coin, balloon);
+      // Nasal kazoo buzz vibrato
+      lfo.type = 'sine';
+      lfo.frequency.setValueAtTime(36, now + 0.12);
+      lfoGain.gain.setValueAtTime(18, now + 0.12);
+      lfo.connect(lfoGain).connect(kazoo.frequency);
+
+      kazooFilter.type = 'bandpass';
+      kazooFilter.frequency.setValueAtTime(860, now + 0.12);
+      kazooFilter.Q.setValueAtTime(3.2, now + 0.12);
+
+      kazooGain.gain.setValueAtTime(0.001, now + 0.12);
+      kazooGain.gain.linearRampToValueAtTime(0.42, now + 0.15);
+      kazooGain.gain.exponentialRampToValueAtTime(0.001, now + 0.46);
+
+      kazoo.connect(kazooFilter).connect(kazooGain).connect(master);
+      kazoo.start(now + 0.12);
+      lfo.start(now + 0.12);
+      kazoo.stop(now + 0.47);
+      lfo.stop(now + 0.47);
+      activeNodes.push(coin, kazoo, lfo);
       break;
     }
 

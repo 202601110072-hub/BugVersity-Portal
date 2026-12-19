@@ -17,25 +17,26 @@ import {
 
 const BOSS_STAGES = [
   {
-    step: 'Approval 1 of 3',
+    step: 'Step 1 of 3',
     desk: 'Department Clearance Desk',
-    title: 'Signature Pending in Triplicate',
-    buttonLabel: 'Appeal Politely',
+    title: 'Verifying student existence…',
+    buttonLabel: 'Continue',
     percent: 33,
   },
   {
-    step: 'Approval 2 of 3',
+    step: 'Step 2 of 3',
     desk: 'Alandi Gate Pigeon Committee',
-    title: 'Attendance Audit (74.9% Disputed)',
-    buttonLabel: 'Offer Fictional Crumb',
-    percent: 67,
+    title: 'Consulting the timetable…',
+    buttonLabel: 'Ask Notice Folder',
+    percent: 66,
   },
   {
-    step: 'Approval 3 of 3',
-    desk: 'The Registrar — Final Stamp',
-    title: 'Block C, Room 000 Sign-Off',
+    step: 'Step 3 of 3',
+    desk: 'Paused at 99% · Notice Folder Needed?',
+    title: 'Asking the notice folder for permission…',
+    note: 'The last 1% is in the notice folder.',
     buttonLabel: 'Proceed to Confirmation',
-    percent: 96,
+    percent: 99,
   },
 ] as const;
 
@@ -435,58 +436,64 @@ export function HallTicketView() {
       </div>
 
       {/* Primary Action Controls */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#1E2E54] pt-6">
-        <div className="flex flex-wrap items-center gap-3">
-          {/* 4. Dodge once on first mouse hover; never on keyboard or touch */}
-          <motion.button
-            type="button"
-            animate={{ x: dodgeActive ? 36 : 0, y: dodgeActive ? -10 : 0 }}
-            transition={{ type: 'spring', stiffness: 360, damping: 24 }}
-            onPointerEnter={handleDownloadPointerEnter}
-            onClick={handleStartDownloadFlow}
-            className="inline-flex min-h-[46px] items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-[#F59E0B] bg-[#F59E0B] px-5 py-2.5 text-sm font-semibold text-[#0B1224] transition-colors hover:bg-[#FBBF24] cursor-pointer"
-          >
-            <Download className="h-4 w-4" aria-hidden="true" />
-            <span>{hallTicketDownloaded ? 'Download Again' : 'Download Hall Ticket'}</span>
-          </motion.button>
+      <div className="space-y-2 border-t border-white/10 pt-6">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center gap-3">
+            {/* 4. Dodge once on first mouse hover; never on keyboard or touch */}
+            <motion.button
+              type="button"
+              animate={{ x: dodgeActive ? 36 : 0, y: dodgeActive ? -10 : 0 }}
+              transition={{ type: 'spring', stiffness: 360, damping: 24 }}
+              onPointerEnter={handleDownloadPointerEnter}
+              onClick={handleStartDownloadFlow}
+              className="inline-flex min-h-[46px] items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-[#F59E0B] bg-[#F59E0B] px-5 py-2.5 text-sm font-semibold text-[#0B1224] transition-colors hover:bg-[#FBBF24] cursor-pointer"
+            >
+              <Download className="h-4 w-4" aria-hidden="true" />
+              <span>{hallTicketDownloaded ? 'Download Again' : 'Download Hall Ticket'}</span>
+            </motion.button>
 
-          {/* 8. Readable Flip Ticket button */}
+            {/* 8. Readable Flip Ticket button */}
+            <button
+              type="button"
+              onClick={handleToggleFlip}
+              className="inline-flex min-h-[46px] items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-[#F59E0B]/45 bg-[#15213F] px-5 py-2.5 text-sm font-medium text-[#FDE68A] transition-colors hover:border-[#FBBF24] hover:text-white cursor-pointer"
+            >
+              <RefreshCw className="h-4 w-4" aria-hidden="true" />
+              <span>{isFlipped ? 'Flip Ticket (Front)' : 'Flip Ticket'}</span>
+            </button>
+
+            {/* 9. Opens reset confirmation modal */}
+            <button
+              type="button"
+              onClick={openResetModal}
+              className="inline-flex min-h-[46px] items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-white/15 bg-[#0C1329] px-5 py-2.5 text-sm font-medium text-[#F4F6FB] transition-colors hover:border-[#F59E0B]/50 hover:text-[#FDE68A] cursor-pointer"
+            >
+              <RotateCcw className="h-4 w-4" aria-hidden="true" />
+              <span>Reset Portal</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={openCertificateModal}
+              className="inline-flex min-h-[46px] items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-white/15 bg-[#0C1329] px-4 py-2.5 text-sm font-medium text-[#FDE68A] transition-colors hover:border-[#2DD4BF]/60 hover:text-white cursor-pointer"
+            >
+              <Award className="h-4 w-4 text-[#2DD4BF]" aria-hidden="true" />
+              <span>Certificate</span>
+            </button>
+          </div>
+
           <button
             type="button"
-            onClick={handleToggleFlip}
-            className="inline-flex min-h-[46px] items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-[#F59E0B]/45 bg-[#15213F] px-5 py-2.5 text-sm font-medium text-[#FDE68A] transition-colors hover:border-[#FBBF24] hover:text-white cursor-pointer"
+            onClick={() => navigateDirect('home', 'Returned straight to Home.')}
+            className="text-sm text-[#A7B6D4] underline decoration-[#2DD4BF]/50 underline-offset-4 transition-colors hover:text-[#F4F6FB] cursor-pointer"
           >
-            <RefreshCw className="h-4 w-4" aria-hidden="true" />
-            <span>{isFlipped ? 'Flip Ticket (Front)' : 'Flip Ticket'}</span>
-          </button>
-
-          {/* 9. Opens reset confirmation modal */}
-          <button
-            type="button"
-            onClick={openResetModal}
-            className="inline-flex min-h-[46px] items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-[#2C4070] bg-[#101A32] px-5 py-2.5 text-sm font-medium text-[#F4F6FB] transition-colors hover:border-[#F59E0B]/50 hover:text-[#FDE68A] cursor-pointer"
-          >
-            <RotateCcw className="h-4 w-4" aria-hidden="true" />
-            <span>Reset Portal</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={openCertificateModal}
-            className="inline-flex min-h-[46px] items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-[#2C4070] bg-[#101A32] px-4 py-2.5 text-sm font-medium text-[#FDE68A] transition-colors hover:border-[#FBBF24]/60 hover:text-white cursor-pointer"
-          >
-            <Award className="h-4 w-4 text-[#FBBF24]" aria-hidden="true" />
-            <span>Certificate</span>
+            Return to Home
           </button>
         </div>
 
-        <button
-          type="button"
-          onClick={() => navigateDirect('home', 'Returned straight to Home.')}
-          className="text-sm text-[#A7B6D4] underline decoration-[#2C4070] underline-offset-4 transition-colors hover:text-[#F4F6FB] cursor-pointer"
-        >
-          Return to Home
-        </button>
+        <p className="text-xs text-[#9FB0CF]">
+          It does this once. Try again.
+        </p>
       </div>
 
       {/* Hall Ticket Boss Fight: Skippable 3-Stage Satirical Approval Procedure */}
@@ -540,30 +547,42 @@ export function HallTicketView() {
                 </button>
               </div>
 
-              <div className="rounded-lg border border-[#DC2626]/40 bg-[#991B1B]/18 px-4 py-3 text-xs leading-relaxed text-[#FECACA]">
-                {currentRejectionReason}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-xs font-mono">
+                  <span className="text-[#CBD5E1]">{currentStage.title}</span>
+                  <span className="tabular-nums text-[#2DD4BF]">{currentStage.percent}%</span>
+                </div>
+                <div className="h-2.5 w-full overflow-hidden rounded-full bg-white/10">
+                  <motion.div
+                    animate={{ width: `${currentStage.percent}%` }}
+                    transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
+                    className="afterhours-gradient h-full rounded-full"
+                  />
+                </div>
               </div>
 
-              <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#1E2E54]">
-                <motion.div
-                  animate={{ width: `${currentStage.percent}%` }}
-                  transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
-                  className="h-full rounded-full bg-[#F59E0B]"
-                />
+              <div className="rounded-xl border border-[#DC2626]/40 bg-[#991B1B]/18 px-4 py-3 text-xs leading-relaxed text-[#FECACA]">
+                {'note' in currentStage ? (
+                  <strong className="font-semibold text-[#FDE68A]">
+                    {currentStage.note}
+                  </strong>
+                ) : (
+                  currentRejectionReason
+                )}
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                 <button
                   type="button"
                   onClick={handleSkipPrep}
-                  className="text-xs font-medium text-[#FDE68A] underline decoration-[#F59E0B] underline-offset-4 transition-colors hover:text-white cursor-pointer"
+                  className="text-xs font-medium text-[#FDE68A] underline decoration-[#2DD4BF] underline-offset-4 transition-colors hover:text-white cursor-pointer"
                 >
-                  Skip approval
+                  Skip
                 </button>
                 <button
                   type="button"
                   onClick={handleAdvanceBossStage}
-                  className="min-h-[40px] rounded-lg border border-[#F59E0B] bg-[#F59E0B] px-4 py-2 text-xs font-semibold text-[#0B1224] transition-colors hover:bg-[#FBBF24] cursor-pointer"
+                  className="min-h-[40px] rounded-xl border border-[#F59E0B] bg-[#F59E0B] px-4 py-2 text-xs font-semibold text-[#0B1224] transition-colors hover:bg-[#FBBF24] cursor-pointer"
                 >
                   {currentStage.buttonLabel}
                 </button>

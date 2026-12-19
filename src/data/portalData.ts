@@ -15,10 +15,10 @@ export const VIEW_LABELS: Record<ViewId, string> = {
 };
 
 export const FAKE_BUTTON_TOASTS: readonly string[] = [
-  'Just a label!',
-  'Shiny, expensive-looking, completely decorative.',
+  'Shiny. Convincing. Completely decorative.',
+  'Shiny. Convincing. Completely decorative. (Just a label!)',
   'Pune traffic called. It wants its sense of direction back.',
-  'That pill went to art school, not engineering.',
+  'Shiny. Convincing. Completely decorative. That pill went to art school.',
   'Confidence: 100%. Functionality: 0%.',
   'Nice click! Try a plain underlined link near the Indrayani lawn.',
   'The gradient works very hard. The button does not.',
@@ -36,7 +36,7 @@ export const SAMPLE_STUDENT = {
 };
 
 export const MITAOE_CREDIT_LINE =
-  'Built for the MITAOE BUG_03 challenge. No real student data used.';
+  'Fictional demo for MITAOE · No real student data.';
 
 export const NOTICE_OF_THE_DAY = {
   label: 'Notice of the day',
@@ -365,23 +365,23 @@ export const ACHIEVEMENTS: readonly {
 }[] = [
   {
     id: 'gloss_enthusiast',
-    title: 'Gloss Enthusiast',
-    description: 'Fell for The Alandi Shortcut glossy pill.',
+    title: 'Trusted the Shiny Thing',
+    description: 'Fell for The Alandi Shortcut glossy decoy badge.',
   },
   {
     id: 'compass_rebel',
-    title: 'Compass Rebel',
+    title: 'Directionally Challenged',
     description: 'Braved The Pune Traffic Arrow inside Notices.',
   },
   {
     id: 'reverse_archivist',
     title: 'Reverse Archivist',
-    description: 'Read all three reverse-order Notice micro-pages.',
+    description: 'Read all three tiny Notice maze folders (2-1-2).',
   },
   {
     id: 'calm_keyboard_hunter',
-    title: 'Calm Keyboard Hunter',
-    description: 'Captured the elusive fifth BugVersity specimen.',
+    title: 'The Bug That Knew Too Much',
+    description: 'You chased a decorative element across an entire campus portal. Respect.',
   },
   {
     id: 'back_of_card_scholar',
@@ -454,4 +454,9 @@ export function getOffsetTarget(tabLabel: ViewId): ViewId {
 export function getNextView(current: ViewId): ViewId {
   const index = VIEW_ORDER.indexOf(current);
   return VIEW_ORDER[(index + 1) % VIEW_ORDER.length];
+}
+
+export function getPrevView(current: ViewId): ViewId {
+  const index = VIEW_ORDER.indexOf(current);
+  return VIEW_ORDER[(index - 1 + VIEW_ORDER.length) % VIEW_ORDER.length];
 }
