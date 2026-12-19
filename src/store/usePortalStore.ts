@@ -1,0 +1,390 @@
+import { create } from 'zustand';
+import {
+  ACHIEVEMENTS,
+  FAKE_BUTTON_TOASTS,
+  VIEW_LABELS,
+  getNextView,
+  getOffsetTarget,
+} from '../data/portalData';
+import type {
+  AchievementId,
+  SpecimenId,
+  ToastItem,
+  ViewId,
+} from '../types/portal';
+import { playSound } from '../utils/soundEngine';
+
+const TOAST_TTL_MS = 2200;
+const toastTimers = new Map<string, number>();
+
+interface PortalState {
+  currentView: ViewId;
+  previousView: ViewId | null;
+  lastNonHomeView: Exclude<ViewId, 'home'> | null;
+  lastClickedTab: ViewId | null;
+  studentName: string;
+  confusionCount: number;
+  noticesPage: number;
+  visitedNoticePages: number[];
+  hallTicketDownloaded: boolean;
+  skipHallTicketRevealed: boolean;
+  downloadButtonDodged: boolean;
+  bugJournalOpen: boolean;
+  bugJournalEverOpened: boolean;
+  resetModalOpen: boolean;
+  confettiKey: number;
+  xpRaw: number;
+  soundEnabled: boolean;
+  unlockedAchievements: AchievementId[];
+  foundSpecimens: SpecimenId[];
+  toasts: ToastItem[];
+  fakeLineIndex: number;
+
+  toggleSound: () => void;
+  playCue: (
+    cue:
+      | 'tab'
+      | 'fake'
+      | 'arrow'
+      | 'horn'
+      | 'nope'
+      | 'discovery'
+      | 'modal'
+      | 'download'
+      | 'reset'
+      | 'bell',
+  ) => void;
+  setStudentName: (name: string) => void;
+  setNoticesPage: (page: number) => void;
+  setHallTicketDownloaded: (downloaded: boolean) => void;
+  revealSkipHallTicketLink: () => void;
+  markDownloadButtonDodged: () => void;
+  openBugJournal: () => void;
+  closeBugJournal: () => void;
+  openResetModal: () => void;
+  closeResetModal: () => void;
+  clearConfetti: () => void;
+  addXp: (amount: number) => void;
+  unlockAchievement: (id: AchievementId) => void;
+  collectSpecimen: (id: SpecimenId) => void;
+  addToast: (message: string, kind?: ToastItem['kind']) => void;
+  dismissToast: (id: string) => void;
+  incrementConfusion: (amount?: number) => void;
+
+  navigateByOffsetTab: (tabLabel: ViewId) => void;
+  navigateDirect: (target: ViewId, message?: string) => void;
+  floatingBack: () => void;
+  floatingHome: () => void;
+  triggerFakePill: (label?: string) => void;
+  resetPortal: (withConfetti?: boolean) => void;
+}
+
+function clearAllToastTimers() {
+  toastTimers.forEach((timerId) => window.clearTimeout(timerId));
+  toastTimers.clear();
+}
+
+export const usePortalStore = create<PortalState>((set, get) => ({
+  currentView: 'home',
+  previousView: null,
+  lastNonHomeView: null,
+  lastClickedTab: null,
+  studentName: '',
+  confusionCount: 0,
+  noticesPage: 0,
+  visitedNoticePages: [0],
+  hallTicketDownloaded: false,
+  skipHallTicketRevealed: false,
+  downloadButtonDodged: false,
+  bugJournalOpen: false,
+  bugJournalEverOpened: false,
+  resetModalOpen: false,
+  confettiKey: 0,
+  xpRaw: 25,
+  soundEnabled: false, // STRICTLY OFF BY DEFAULT
+  unlockedAchievements: [],
+  foundSpecimens: [],
+  toasts: [],
+  fakeLineIndex: 0,
+
+  toggleSound: () => {
+    const next = !get().soundEnabled;
+    set({ soundEnabled: next });
+    if (next) {
+      playSound('tab', true);
+    }
+    get().addToast(next ? 'Sound turned On.' : 'Sound turned Off.', 'info');
+  },
+
+  playCue: (cue) => {
+    playSound(cue, get().soundEnabled);
+  },
+
+  setStudentName: (name) => set({ studentName: name.slice(0, 48) }),
+
+  setNoticesPage: (page) => {
+    set((state) => {
+      const visited = state.visitedNoticePages.includes(page)
+        ? state.visitedNoticePages
+        : [...state.visitedNoticePages, page];
+      return {
+        noticesPage: page,
+        visitedNoticePages: visited,
+        xpRaw: state.bugJournalEverOpened
+          ? 100
+          : Math.min(99, state.xpRaw + (state.visitedNoticePages.includes(page) ? 4 : 18)),
+      };
+    });
+
+    if (get().visitedNoticePages.length >= 3) {
+      get().collectSpecimen('reverse_notice');
+      get().unlockAchievement('reverse_archivist');
+    }
+  },
+
+  setHallTicketDownloaded: (downloaded) => {
+    set((state) => ({
+      hallTicketDownloaded: downloaded,
+      xpRaw: downloaded ? Math.max(state.xpRaw, 99) : state.xpRaw,
+    }));
+    if (downloaded) {
+      playSound('bell', get().soundEnabled);
+    }
+  },
+
+  revealSkipHallTicketLink: () => {
+    set({ skipHallTicketRevealed: true });
+    get().triggerFakePill('Skip to Hall Ticket');
+  },
+
+  markDownloadButtonDodged: () => {
+    playSound('nope', get().soundEnabled);
+    set((state) => ({
+      downloadButtonDodged: true,
+      confusionCount: state.confusionCount + 1,
+      xpRaw: state.bugJournalEverOpened ? 100 : Math.min(99, state.xpRaw + 8),
+    }));
+    get().addToast('Nope! First hover dodges — now it will sit still.', 'nav');
+  },
+
+  openBugJournal: () => {
+    const firstOpen = !get().bugJournalEverOpened;
+    set({ bugJournalOpen: true, bugJournalEverOpened: true, xpRaw: 100 });
+    playSound(firstOpen ? 'bell' : 'modal', get().soundEnabled);
+    get().unlockAchievement('certified_bug_watcher');
+  },
+
+  closeBugJournal: () => set({ bugJournalOpen: false }),
+
+  openResetModal: () => {
+    playSound('modal', get().soundEnabled);
+    set({ resetModalOpen: true });
+  },
+
+  closeResetModal: () => set({ resetModalOpen: false }),
+
+  clearConfetti: () => set({ confettiKey: 0 }),
+
+  addXp: (amount) =>
+    set((state) => ({
+      xpRaw: state.bugJournalEverOpened
+        ? 100
+        : Math.min(99, state.xpRaw + amount),
+    })),
+
+  unlockAchievement: (id) => {
+    const { unlockedAchievements, addToast, soundEnabled } = get();
+    if (unlockedAchievements.includes(id)) return;
+    const def = ACHIEVEMENTS.find((item) => item.id === id);
+    if (!def) return;
+
+    set((state) => ({
+      unlockedAchievements: [...state.unlockedAchievements, id],
+      xpRaw: state.bugJournalEverOpened ? 100 : Math.min(99, state.xpRaw + 12),
+    }));
+    if (id === 'certified_bug_watcher') {
+      playSound('bell', soundEnabled);
+    } else {
+      playSound('discovery', soundEnabled);
+    }
+    addToast(`Achievement unlocked: ${def.title}`, 'achievement');
+  },
+
+  collectSpecimen: (id) => {
+    const { foundSpecimens, soundEnabled } = get();
+    if (foundSpecimens.includes(id)) return;
+    set((state) => ({
+      foundSpecimens: [...state.foundSpecimens, id],
+      xpRaw: state.bugJournalEverOpened ? 100 : Math.min(99, state.xpRaw + 15),
+    }));
+    playSound('discovery', soundEnabled);
+    if (id === 'shy_specimen') {
+      get().unlockAchievement('calm_keyboard_hunter');
+    }
+  },
+
+  addToast: (message, kind = 'info') => {
+    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    set((state) => ({
+      toasts: [...state.toasts.slice(-3), { id, message, kind }],
+    }));
+
+    const timerId = window.setTimeout(() => {
+      get().dismissToast(id);
+    }, TOAST_TTL_MS);
+
+    toastTimers.set(id, timerId);
+  },
+
+  dismissToast: (id) => {
+    const timerId = toastTimers.get(id);
+    if (timerId !== undefined) {
+      window.clearTimeout(timerId);
+      toastTimers.delete(id);
+    }
+    set((state) => ({
+      toasts: state.toasts.filter((toast) => toast.id !== id),
+    }));
+  },
+
+  incrementConfusion: (amount = 1) =>
+    set((state) => ({ confusionCount: state.confusionCount + amount })),
+
+  navigateByOffsetTab: (tabLabel) => {
+    const { currentView, addToast, soundEnabled } = get();
+    const target = getOffsetTarget(tabLabel);
+
+    playSound('tab', soundEnabled);
+    set((state) => ({
+      previousView: currentView,
+      lastNonHomeView: currentView !== 'home' ? currentView : state.lastNonHomeView,
+      lastClickedTab: tabLabel,
+      currentView: target,
+      confusionCount: state.confusionCount + 1,
+      xpRaw: state.bugJournalEverOpened ? 100 : Math.min(99, state.xpRaw + 10),
+    }));
+
+    get().collectSpecimen('offset_tab');
+    addToast(
+      `Clicked "${VIEW_LABELS[tabLabel]}" — opened ${VIEW_LABELS[target]}.`,
+      'nav',
+    );
+  },
+
+  navigateDirect: (target, message) => {
+    const { currentView, addToast, soundEnabled } = get();
+    if (target === currentView) {
+      addToast(`You are already on ${VIEW_LABELS[target]}.`, 'info');
+      return;
+    }
+
+    playSound('tab', soundEnabled);
+    set((state) => ({
+      previousView: currentView,
+      lastNonHomeView: currentView !== 'home' ? currentView : state.lastNonHomeView,
+      lastClickedTab: null,
+      currentView: target,
+      xpRaw: state.bugJournalEverOpened ? 100 : Math.min(99, state.xpRaw + 6),
+    }));
+
+    if (message) {
+      addToast(message, 'info');
+    }
+  },
+
+  floatingBack: () => {
+    const { currentView, addToast, soundEnabled } = get();
+    const target = getNextView(currentView);
+
+    playSound('horn', soundEnabled);
+    set((state) => ({
+      previousView: currentView,
+      lastNonHomeView: currentView !== 'home' ? currentView : state.lastNonHomeView,
+      lastClickedTab: null,
+      currentView: target,
+      confusionCount: state.confusionCount + 1,
+      xpRaw: state.bugJournalEverOpened ? 100 : Math.min(99, state.xpRaw + 6),
+    }));
+
+    get().collectSpecimen('offset_tab');
+    addToast(`Back stepped forward to ${VIEW_LABELS[target]}.`, 'nav');
+  },
+
+  floatingHome: () => {
+    const { currentView, lastNonHomeView, addToast, soundEnabled } = get();
+    const fallbackTarget: Exclude<ViewId, 'home'> =
+      lastNonHomeView && lastNonHomeView !== currentView
+        ? lastNonHomeView
+        : currentView === 'timetable'
+          ? 'notices'
+          : 'timetable';
+
+    playSound('tab', soundEnabled);
+    set((state) => ({
+      previousView: currentView,
+      lastNonHomeView: currentView !== 'home' ? currentView : state.lastNonHomeView,
+      lastClickedTab: null,
+      currentView: fallbackTarget,
+      confusionCount: state.confusionCount + 1,
+      xpRaw: state.bugJournalEverOpened ? 100 : Math.min(99, state.xpRaw + 6),
+    }));
+
+    addToast(
+      lastNonHomeView
+        ? `Home returned to ${VIEW_LABELS[fallbackTarget]}.`
+        : `No earlier page yet — detoured to ${VIEW_LABELS[fallbackTarget]}.`,
+      'nav',
+    );
+  },
+
+  triggerFakePill: (label) => {
+    const { fakeLineIndex, addToast, soundEnabled } = get();
+    const line =
+      FAKE_BUTTON_TOASTS[fakeLineIndex % FAKE_BUTTON_TOASTS.length];
+
+    playSound('fake', soundEnabled);
+    set((state) => ({
+      confusionCount: state.confusionCount + 1,
+      fakeLineIndex: state.fakeLineIndex + 1,
+      xpRaw: state.bugJournalEverOpened ? 100 : Math.min(99, state.xpRaw + 12),
+    }));
+
+    addToast(label ? `${line} (${label})` : line, 'fake');
+    get().collectSpecimen('shiny_pill');
+    get().unlockAchievement('gloss_enthusiast');
+  },
+
+  resetPortal: (withConfetti = false) => {
+    const soundEnabled = get().soundEnabled;
+    clearAllToastTimers();
+    playSound('reset', soundEnabled);
+    set((state) => ({
+      currentView: 'home',
+      previousView: null,
+      lastNonHomeView: null,
+      lastClickedTab: null,
+      studentName: '',
+      confusionCount: 0,
+      noticesPage: 0,
+      visitedNoticePages: [0],
+      hallTicketDownloaded: false,
+      skipHallTicketRevealed: false,
+      downloadButtonDodged: false,
+      bugJournalOpen: false,
+      bugJournalEverOpened: false,
+      resetModalOpen: false,
+      confettiKey: withConfetti ? state.confettiKey + 1 : 0,
+      xpRaw: 25,
+      unlockedAchievements: [],
+      foundSpecimens: [],
+      toasts: [],
+      fakeLineIndex: 0,
+    }));
+    get().addToast(
+      withConfetti
+        ? 'Portal reset with maximum drama.'
+        : 'Portal reset. Everything is calm again.',
+      'reset',
+    );
+  },
+}));

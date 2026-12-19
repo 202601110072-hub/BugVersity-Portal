@@ -1,0 +1,6 @@
+{
+  "name": "BugVersity Portal",
+  "description": "A playful single-page university portal built for a ragebait UI challenge with fictional sample data, offset tabs, shiny fake pills, and a live confusion meter.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
