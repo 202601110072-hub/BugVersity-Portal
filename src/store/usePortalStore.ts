@@ -8,13 +8,16 @@ import {
 } from '../data/portalData';
 import type {
   AchievementId,
+  RegistrarPersonality,
   SpecimenId,
   ToastItem,
   ViewId,
 } from '../types/portal';
+import { getPreemptiveMessage, type SessionSnapshot } from '../utils/registrarBrain';
 import { playSound } from '../utils/soundEngine';
 
 const TOAST_TTL_MS = 2200;
+const AUDIT_THRESHOLD = 10;
 const toastTimers = new Map<string, number>();
 
 interface PortalState {
@@ -46,6 +49,20 @@ interface PortalState {
   foundSpecimens: SpecimenId[];
   toasts: ToastItem[];
   fakeLineIndex: number;
+
+  // Institutional Memory & Advanced Ragebait Add-ons
+  sessionStartedAt: number;
+  navigationAttempts: number;
+  backClicks: number;
+  downloadAttempts: number;
+  departmentVisits: Record<ViewId, number>;
+  totalInteractions: number;
+  preemptiveMemo: string | null;
+  registrarOpen: boolean;
+  registrarOverride: RegistrarPersonality | null;
+  diagnosticsOpen: boolean;
+  auditOpen: boolean;
+  auditEverTriggered: boolean;
 
   toggleSound: () => void;
   playCue: (
@@ -88,7 +105,32 @@ interface PortalState {
   floatingBack: () => void;
   floatingHome: () => void;
   triggerFakePill: (label?: string) => void;
+  recordDownloadAttempt: () => void;
+  dismissPreemptiveMemo: () => void;
+  toggleRegistrar: () => void;
+  setRegistrarOverride: (mode: RegistrarPersonality | null) => void;
+  openDiagnostics: () => void;
+  closeDiagnostics: () => void;
+  openAudit: () => void;
+  closeAudit: () => void;
   resetPortal: (withConfetti?: boolean) => void;
+}
+
+function buildSnapshot(state: PortalState): SessionSnapshot {
+  return {
+    currentView: state.currentView,
+    navigationAttempts: state.navigationAttempts,
+    backClicks: state.backClicks,
+    fakeClicks: state.fakeClicks,
+    offsetNavs: state.offsetNavs,
+    arrowClicks: state.arrowClicks,
+    dodgeCount: state.dodgeCount,
+    downloadAttempts: state.downloadAttempts,
+    confusionCount: state.confusionCount,
+    totalInteractions: state.totalInteractions,
+    departmentVisits: state.departmentVisits,
+    elapsedSeconds: Math.max(0, Math.floor((Date.now() - state.sessionStartedAt) / 1000)),
+  };
 }
 
 function clearAllToastTimers() {
@@ -125,6 +167,19 @@ export const usePortalStore = create<PortalState>((set, get) => ({
   foundSpecimens: [],
   toasts: [],
   fakeLineIndex: 0,
+
+  sessionStartedAt: Date.now(),
+  navigationAttempts: 0,
+  backClicks: 0,
+  downloadAttempts: 0,
+  departmentVisits: { home: 1, timetable: 0, notices: 0, hallticket: 0 },
+  totalInteractions: 0,
+  preemptiveMemo: null,
+  registrarOpen: false,
+  registrarOverride: null,
+  diagnosticsOpen: false,
+  auditOpen: false,
+  auditEverTriggered: false,
 
   toggleSound: () => {
     const next = !get().soundEnabled;
@@ -215,8 +270,75 @@ export const usePortalStore = create<PortalState>((set, get) => ({
     set((state) => ({ ragebaitOpen: !state.ragebaitOpen }));
   },
 
-  recordArrowClick: () =>
-    set((state) => ({ arrowClicks: state.arrowClicks + 1 })),
+  recordArrowClick: () => {
+    set((state) => {
+      const nextTotal = state.totalInteractions + 1;
+      const shouldAudit = !state.auditEverTriggered && nextTotal >= AUDIT_THRESHOLD;
+      const nextState = {
+        ...state,
+        arrowClicks: state.arrowClicks + 1,
+        totalInteractions: nextTotal,
+        auditOpen: shouldAudit ? true : state.auditOpen,
+        auditEverTriggered: shouldAudit ? true : state.auditEverTriggered,
+      };
+      return {
+        arrowClicks: nextState.arrowClicks,
+        totalInteractions: nextTotal,
+        preemptiveMemo: getPreemptiveMessage(buildSnapshot(nextState), 'arrow'),
+        auditOpen: nextState.auditOpen,
+        auditEverTriggered: nextState.auditEverTriggered,
+      };
+    });
+  },
+
+  recordDownloadAttempt: () => {
+    set((state) => {
+      const nextTotal = state.totalInteractions + 1;
+      const shouldAudit = !state.auditEverTriggered && nextTotal >= AUDIT_THRESHOLD;
+      const nextState = {
+        ...state,
+        downloadAttempts: state.downloadAttempts + 1,
+        totalInteractions: nextTotal,
+        auditOpen: shouldAudit ? true : state.auditOpen,
+        auditEverTriggered: shouldAudit ? true : state.auditEverTriggered,
+      };
+      return {
+        downloadAttempts: nextState.downloadAttempts,
+        totalInteractions: nextTotal,
+        preemptiveMemo: getPreemptiveMessage(buildSnapshot(nextState), 'download'),
+        auditOpen: nextState.auditOpen,
+        auditEverTriggered: nextState.auditEverTriggered,
+      };
+    });
+  },
+
+  dismissPreemptiveMemo: () => set({ preemptiveMemo: null }),
+
+  toggleRegistrar: () => {
+    playSound('modal', get().soundEnabled);
+    set((state) => ({ registrarOpen: !state.registrarOpen }));
+  },
+
+  setRegistrarOverride: (mode) => set({ registrarOverride: mode }),
+
+  openDiagnostics: () => {
+    playSound('bell', get().soundEnabled);
+    set({ diagnosticsOpen: true });
+    get().triggerEasterEgg(
+      'secret_diagnostics',
+      'Secret System Diagnostics unlocked.',
+      false,
+    );
+  },
+
+  closeDiagnostics: () => set({ diagnosticsOpen: false }),
+
+  openAudit: () => {
+    playSound('modal', get().soundEnabled);
+    set({ auditOpen: true, auditEverTriggered: true });
+  },
+
+  closeAudit: () => set({ auditOpen: false }),
 
   triggerEasterEgg: (eggId, toastMessage, withConfetti = false) => {
     const alreadyFound = get().easterEggsFound.includes(eggId);
@@ -307,15 +429,44 @@ export const usePortalStore = create<PortalState>((set, get) => ({
     const target = getOffsetTarget(tabLabel);
 
     playSound('tab', soundEnabled);
-    set((state) => ({
-      previousView: currentView,
-      lastNonHomeView: currentView !== 'home' ? currentView : state.lastNonHomeView,
-      lastClickedTab: tabLabel,
-      currentView: target,
-      offsetNavs: state.offsetNavs + 1,
-      confusionCount: state.confusionCount + 1,
-      xpRaw: state.bugJournalEverOpened ? 100 : Math.min(99, state.xpRaw + 10),
-    }));
+    set((state) => {
+      const nextTotal = state.totalInteractions + 1;
+      const nextVisits = {
+        ...state.departmentVisits,
+        [target]: state.departmentVisits[target] + 1,
+      };
+      const shouldAudit = !state.auditEverTriggered && nextTotal >= AUDIT_THRESHOLD;
+      const nextState: PortalState = {
+        ...state,
+        previousView: currentView,
+        lastNonHomeView: currentView !== 'home' ? currentView : state.lastNonHomeView,
+        lastClickedTab: tabLabel,
+        currentView: target,
+        offsetNavs: state.offsetNavs + 1,
+        navigationAttempts: state.navigationAttempts + 1,
+        departmentVisits: nextVisits,
+        totalInteractions: nextTotal,
+        confusionCount: state.confusionCount + 1,
+        xpRaw: state.bugJournalEverOpened ? 100 : Math.min(99, state.xpRaw + 10),
+        auditOpen: shouldAudit ? true : state.auditOpen,
+        auditEverTriggered: shouldAudit ? true : state.auditEverTriggered,
+      };
+      return {
+        previousView: nextState.previousView,
+        lastNonHomeView: nextState.lastNonHomeView,
+        lastClickedTab: nextState.lastClickedTab,
+        currentView: nextState.currentView,
+        offsetNavs: nextState.offsetNavs,
+        navigationAttempts: nextState.navigationAttempts,
+        departmentVisits: nextState.departmentVisits,
+        totalInteractions: nextTotal,
+        confusionCount: nextState.confusionCount,
+        xpRaw: nextState.xpRaw,
+        preemptiveMemo: getPreemptiveMessage(buildSnapshot(nextState), 'tab'),
+        auditOpen: nextState.auditOpen,
+        auditEverTriggered: nextState.auditEverTriggered,
+      };
+    });
 
     // silent: true so the woody tab sound isn't cut off immediately
     get().collectSpecimen('offset_tab', true);
@@ -333,13 +484,35 @@ export const usePortalStore = create<PortalState>((set, get) => ({
     }
 
     playSound('tab', soundEnabled);
-    set((state) => ({
-      previousView: currentView,
-      lastNonHomeView: currentView !== 'home' ? currentView : state.lastNonHomeView,
-      lastClickedTab: null,
-      currentView: target,
-      xpRaw: state.bugJournalEverOpened ? 100 : Math.min(99, state.xpRaw + 6),
-    }));
+    set((state) => {
+      const nextTotal = state.totalInteractions + 1;
+      const nextVisits = {
+        ...state.departmentVisits,
+        [target]: state.departmentVisits[target] + 1,
+      };
+      const nextState: PortalState = {
+        ...state,
+        previousView: currentView,
+        lastNonHomeView: currentView !== 'home' ? currentView : state.lastNonHomeView,
+        lastClickedTab: null,
+        currentView: target,
+        navigationAttempts: state.navigationAttempts + 1,
+        departmentVisits: nextVisits,
+        totalInteractions: nextTotal,
+        xpRaw: state.bugJournalEverOpened ? 100 : Math.min(99, state.xpRaw + 6),
+      };
+      return {
+        previousView: nextState.previousView,
+        lastNonHomeView: nextState.lastNonHomeView,
+        lastClickedTab: null,
+        currentView: target,
+        navigationAttempts: nextState.navigationAttempts,
+        departmentVisits: nextState.departmentVisits,
+        totalInteractions: nextTotal,
+        xpRaw: nextState.xpRaw,
+        preemptiveMemo: getPreemptiveMessage(buildSnapshot(nextState), 'direct'),
+      };
+    });
 
     if (message) {
       addToast(message, 'info');
@@ -351,15 +524,46 @@ export const usePortalStore = create<PortalState>((set, get) => ({
     const target = getNextView(currentView);
 
     playSound('horn', soundEnabled);
-    set((state) => ({
-      previousView: currentView,
-      lastNonHomeView: currentView !== 'home' ? currentView : state.lastNonHomeView,
-      lastClickedTab: null,
-      currentView: target,
-      offsetNavs: state.offsetNavs + 1,
-      confusionCount: state.confusionCount + 1,
-      xpRaw: state.bugJournalEverOpened ? 100 : Math.min(99, state.xpRaw + 6),
-    }));
+    set((state) => {
+      const nextTotal = state.totalInteractions + 1;
+      const nextVisits = {
+        ...state.departmentVisits,
+        [target]: state.departmentVisits[target] + 1,
+      };
+      const shouldAudit = !state.auditEverTriggered && nextTotal >= AUDIT_THRESHOLD;
+      const nextState: PortalState = {
+        ...state,
+        previousView: currentView,
+        lastNonHomeView: currentView !== 'home' ? currentView : state.lastNonHomeView,
+        lastClickedTab: null,
+        currentView: target,
+        offsetNavs: state.offsetNavs + 1,
+        navigationAttempts: state.navigationAttempts + 1,
+        backClicks: state.backClicks + 1,
+        departmentVisits: nextVisits,
+        totalInteractions: nextTotal,
+        confusionCount: state.confusionCount + 1,
+        xpRaw: state.bugJournalEverOpened ? 100 : Math.min(99, state.xpRaw + 6),
+        auditOpen: shouldAudit ? true : state.auditOpen,
+        auditEverTriggered: shouldAudit ? true : state.auditEverTriggered,
+      };
+      return {
+        previousView: nextState.previousView,
+        lastNonHomeView: nextState.lastNonHomeView,
+        lastClickedTab: null,
+        currentView: target,
+        offsetNavs: nextState.offsetNavs,
+        navigationAttempts: nextState.navigationAttempts,
+        backClicks: nextState.backClicks,
+        departmentVisits: nextState.departmentVisits,
+        totalInteractions: nextTotal,
+        confusionCount: nextState.confusionCount,
+        xpRaw: nextState.xpRaw,
+        preemptiveMemo: getPreemptiveMessage(buildSnapshot(nextState), 'back'),
+        auditOpen: nextState.auditOpen,
+        auditEverTriggered: nextState.auditEverTriggered,
+      };
+    });
 
     // silent: true so the tiny bicycle horn finishes cleanly
     get().collectSpecimen('offset_tab', true);
@@ -376,14 +580,42 @@ export const usePortalStore = create<PortalState>((set, get) => ({
           : 'timetable';
 
     playSound('tab', soundEnabled);
-    set((state) => ({
-      previousView: currentView,
-      lastNonHomeView: currentView !== 'home' ? currentView : state.lastNonHomeView,
-      lastClickedTab: null,
-      currentView: fallbackTarget,
-      confusionCount: state.confusionCount + 1,
-      xpRaw: state.bugJournalEverOpened ? 100 : Math.min(99, state.xpRaw + 6),
-    }));
+    set((state) => {
+      const nextTotal = state.totalInteractions + 1;
+      const nextVisits = {
+        ...state.departmentVisits,
+        [fallbackTarget]: state.departmentVisits[fallbackTarget] + 1,
+      };
+      const shouldAudit = !state.auditEverTriggered && nextTotal >= AUDIT_THRESHOLD;
+      const nextState: PortalState = {
+        ...state,
+        previousView: currentView,
+        lastNonHomeView: currentView !== 'home' ? currentView : state.lastNonHomeView,
+        lastClickedTab: null,
+        currentView: fallbackTarget,
+        navigationAttempts: state.navigationAttempts + 1,
+        departmentVisits: nextVisits,
+        totalInteractions: nextTotal,
+        confusionCount: state.confusionCount + 1,
+        xpRaw: state.bugJournalEverOpened ? 100 : Math.min(99, state.xpRaw + 6),
+        auditOpen: shouldAudit ? true : state.auditOpen,
+        auditEverTriggered: shouldAudit ? true : state.auditEverTriggered,
+      };
+      return {
+        previousView: nextState.previousView,
+        lastNonHomeView: nextState.lastNonHomeView,
+        lastClickedTab: null,
+        currentView: fallbackTarget,
+        navigationAttempts: nextState.navigationAttempts,
+        departmentVisits: nextState.departmentVisits,
+        totalInteractions: nextTotal,
+        confusionCount: nextState.confusionCount,
+        xpRaw: nextState.xpRaw,
+        preemptiveMemo: getPreemptiveMessage(buildSnapshot(nextState), 'home'),
+        auditOpen: nextState.auditOpen,
+        auditEverTriggered: nextState.auditEverTriggered,
+      };
+    });
 
     addToast(
       lastNonHomeView
@@ -399,12 +631,30 @@ export const usePortalStore = create<PortalState>((set, get) => ({
       FAKE_BUTTON_TOASTS[fakeLineIndex % FAKE_BUTTON_TOASTS.length];
 
     playSound('fake', soundEnabled);
-    set((state) => ({
-      fakeClicks: state.fakeClicks + 1,
-      confusionCount: state.confusionCount + 1,
-      fakeLineIndex: state.fakeLineIndex + 1,
-      xpRaw: state.bugJournalEverOpened ? 100 : Math.min(99, state.xpRaw + 12),
-    }));
+    set((state) => {
+      const nextTotal = state.totalInteractions + 1;
+      const shouldAudit = !state.auditEverTriggered && nextTotal >= AUDIT_THRESHOLD;
+      const nextState: PortalState = {
+        ...state,
+        fakeClicks: state.fakeClicks + 1,
+        totalInteractions: nextTotal,
+        confusionCount: state.confusionCount + 1,
+        fakeLineIndex: state.fakeLineIndex + 1,
+        xpRaw: state.bugJournalEverOpened ? 100 : Math.min(99, state.xpRaw + 12),
+        auditOpen: shouldAudit ? true : state.auditOpen,
+        auditEverTriggered: shouldAudit ? true : state.auditEverTriggered,
+      };
+      return {
+        fakeClicks: nextState.fakeClicks,
+        totalInteractions: nextTotal,
+        confusionCount: nextState.confusionCount,
+        fakeLineIndex: nextState.fakeLineIndex,
+        xpRaw: nextState.xpRaw,
+        preemptiveMemo: getPreemptiveMessage(buildSnapshot(nextState), 'fake'),
+        auditOpen: nextState.auditOpen,
+        auditEverTriggered: nextState.auditEverTriggered,
+      };
+    });
 
     addToast(label ? `${line} (${label})` : line, 'fake');
     // silent: true so the coin-jingle-into-deflating-balloon finishes cleanly!
@@ -444,6 +694,18 @@ export const usePortalStore = create<PortalState>((set, get) => ({
       foundSpecimens: [],
       toasts: [],
       fakeLineIndex: 0,
+      sessionStartedAt: Date.now(),
+      navigationAttempts: 0,
+      backClicks: 0,
+      downloadAttempts: 0,
+      departmentVisits: { home: 1, timetable: 0, notices: 0, hallticket: 0 },
+      totalInteractions: 0,
+      preemptiveMemo: null,
+      registrarOpen: false,
+      registrarOverride: null,
+      diagnosticsOpen: false,
+      auditOpen: false,
+      auditEverTriggered: false,
     }));
     get().addToast(
       withConfetti

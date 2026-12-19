@@ -26,6 +26,11 @@ export function TimetableView() {
     );
   };
 
+  const scheduledClassCount = SAMPLE_TIMETABLE.reduce(
+    (sum, row) => sum + TIMETABLE_DAYS.filter((day) => row.days[day] !== null).length,
+    0,
+  );
+
   return (
     <motion.section
       key="timetable-view"
@@ -38,15 +43,15 @@ export function TimetableView() {
       {/* Header row with shiny fake pill and one honest underlined link */}
       <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-2">
-          <p className="text-xs font-medium text-[#FBBF24]">
+          <p className="font-mono text-xs font-medium text-[#2DD4BF]">
             {SAMPLE_STUDENT.semester} · {SAMPLE_STUDENT.rollNumber} · SAMPLE
           </p>
-          <h1 className="font-display text-3xl font-bold text-[#F4F6FB] sm:text-4xl">
+          <h1 className="font-display text-3xl font-extrabold tracking-tight text-[#F8F5EE] sm:text-4xl">
             Weekly Timetable
           </h1>
-          <p className="max-w-2xl text-sm text-[#A7B6D4]">
-            A static fictional schedule for BugVersity. Select any class slot to view room details
-            and instructor notes.
+          <p className="max-w-2xl text-sm leading-relaxed text-[#CBD5E1]">
+            A static fictional schedule for MITAOE After Hours. Select any class slot to view
+            room details and instructor notes.
           </p>
         </div>
 
@@ -64,22 +69,22 @@ export function TimetableView() {
             onClick={() =>
               navigateDirect('notices', 'Opened Notices for schedule updates.')
             }
-            className="whitespace-nowrap text-sm font-medium text-[#FDE68A] underline decoration-[#F59E0B] underline-offset-4 transition-colors hover:text-white hover:decoration-[#FBBF24] cursor-pointer"
+            className="whitespace-nowrap text-sm font-medium text-[#FDE68A] underline decoration-[#2DD4BF] underline-offset-4 transition-colors hover:text-white hover:decoration-[#FBBF24] cursor-pointer"
           >
             See updates in Notices
           </button>
         </div>
       </div>
 
-      {/* Responsive weekly grid */}
-      <div className="campus-card overflow-hidden rounded-2xl border border-[#1E2E54] bg-[#101A32]">
+      {/* Crisp Ivory Timetable Panel */}
+      <div className="ivory-panel overflow-hidden rounded-2xl">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[780px] border-collapse text-left">
             <thead>
-              <tr className="border-b border-[#1E2E54] bg-[#0E172E]">
+              <tr className="border-b border-[#D8D1C2] bg-[#EFEAE0]">
                 <th
                   scope="col"
-                  className="w-36 px-5 py-4 font-mono text-xs font-medium text-[#9FB0CF]"
+                  className="w-36 px-5 py-4 font-mono text-xs font-semibold text-[#475569]"
                 >
                   Time (IST)
                 </th>
@@ -87,19 +92,19 @@ export function TimetableView() {
                   <th
                     key={day}
                     scope="col"
-                    className="px-4 py-4 font-display text-sm font-semibold text-[#F4F6FB]"
+                    className="px-4 py-4 font-display text-sm font-bold text-[#101828]"
                   >
                     {day}
                   </th>
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#1E2E54]/80">
+            <tbody className="divide-y divide-[#E4DEC9]">
               {SAMPLE_TIMETABLE.map((row) => (
                 <tr key={row.time} className="align-top">
                   <th
                     scope="row"
-                    className="px-5 py-4 font-mono text-xs font-medium tabular-nums text-[#FDE68A] whitespace-nowrap"
+                    className="px-5 py-4 font-mono text-xs font-semibold tabular-nums text-[#0F766E] whitespace-nowrap"
                   >
                     {row.time}
                   </th>
@@ -111,9 +116,9 @@ export function TimetableView() {
                           <button
                             type="button"
                             onClick={() => handleFreeSlotClick(day, row.time)}
-                            className="flex h-full min-h-[100px] w-full flex-col justify-center rounded-lg border border-dashed border-[#1E2E54] bg-[#0B1224]/50 p-3 text-left transition-colors hover:border-[#2C4070] hover:bg-[#0B1224] cursor-pointer"
+                            className="flex h-full min-h-[104px] w-full flex-col justify-center rounded-xl border border-dashed border-[#D8D1C2] bg-[#EFEAE0]/60 p-3 text-left transition-colors hover:border-[#0F766E]/45 hover:bg-[#EFEAE0] cursor-pointer"
                           >
-                            <span className="text-xs font-medium text-[#7D91B8]">
+                            <span className="text-xs font-medium text-[#64748B]">
                               Free slot
                             </span>
                           </button>
@@ -126,17 +131,17 @@ export function TimetableView() {
                         <button
                           type="button"
                           onClick={() => handleSlotClick(day, row.time, slot)}
-                          className="group flex h-full min-h-[100px] w-full flex-col justify-between gap-2.5 rounded-lg border border-[#1E2E54] bg-[#15213F] p-3.5 text-left transition-colors duration-150 hover:border-[#F59E0B]/55 hover:bg-[#19284B] cursor-pointer"
+                          className="group flex h-full min-h-[104px] w-full flex-col justify-between gap-2.5 rounded-xl border border-[#DFD8CA] bg-white p-3.5 text-left shadow-[0_2px_8px_-4px_rgba(16,24,40,0.12)] transition-all duration-150 hover:-translate-y-0.5 hover:border-[#B45309]/50 hover:shadow-[0_10px_20px_-10px_rgba(16,24,40,0.2)] cursor-pointer"
                         >
                           <div className="space-y-1">
-                            <span className="block font-mono text-[11px] font-medium tabular-nums text-[#FBBF24]">
+                            <span className="block font-mono text-[11px] font-semibold tabular-nums text-[#0F766E]">
                               {slot.code}
                             </span>
-                            <span className="block text-sm font-semibold leading-snug text-[#F4F6FB] group-hover:text-[#FEF3C7]">
+                            <span className="block text-sm font-bold leading-snug text-[#101828] group-hover:text-[#92400E]">
                               {slot.subject}
                             </span>
                           </div>
-                          <div className="text-xs text-[#A7B6D4]">
+                          <div className="text-xs font-medium text-[#475569]">
                             <span>{slot.room}</span>
                           </div>
                         </button>
@@ -151,15 +156,10 @@ export function TimetableView() {
       </div>
 
       {/* Subtle footer note */}
-      <div className="flex flex-col gap-2 border-t border-[#1E2E54] pt-5 text-xs text-[#8DA2C8] sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-2 border-t border-white/10 pt-5 text-xs text-[#9FB0CF] sm:flex-row sm:items-center sm:justify-between">
         <p>All courses, rooms, and instructors shown above are fictional SAMPLE entries.</p>
-        <p className="font-mono tabular-nums">
-          {TIMETABLE_DAYS.length} days · {SAMPLE_TIMETABLE.length} blocks ·{' '}
-          {SAMPLE_TIMETABLE.reduce(
-            (sum, row) =>
-              sum + TIMETABLE_DAYS.filter((day) => row.days[day] !== null).length,
-            0,
-          )}{' '}
+        <p className="font-mono tabular-nums text-[#CBD5E1]">
+          {TIMETABLE_DAYS.length} days · {SAMPLE_TIMETABLE.length} blocks · {scheduledClassCount}{' '}
           scheduled classes
         </p>
       </div>

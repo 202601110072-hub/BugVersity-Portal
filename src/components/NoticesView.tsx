@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { SAMPLE_NOTICES } from '../data/portalData';
 import { usePortalStore } from '../store/usePortalStore';
 import type { NoticeItem } from '../types/portal';
+import { getRealityDriftLevel } from '../utils/registrarBrain';
 
 const ITEMS_PER_PAGE = 2;
 
@@ -14,6 +15,7 @@ export function NoticesView() {
   const [showTicketConfirm, setShowTicketConfirm] = useState(false);
 
   const noticesPage = usePortalStore((state) => state.noticesPage);
+  const totalInteractions = usePortalStore((state) => state.totalInteractions);
   const setNoticesPage = usePortalStore((state) => state.setNoticesPage);
   const navigateDirect = usePortalStore((state) => state.navigateDirect);
   const triggerFakePill = usePortalStore((state) => state.triggerFakePill);
@@ -24,6 +26,7 @@ export function NoticesView() {
   const playCue = usePortalStore((state) => state.playCue);
   const addToast = usePortalStore((state) => state.addToast);
 
+  const driftLevel = getRealityDriftLevel(totalInteractions);
   const safePage = Math.min(Math.max(noticesPage, 0), TOTAL_PAGES - 1);
   const startIndex = safePage * ITEMS_PER_PAGE;
   const pageItems = REVERSED_NOTICES.slice(startIndex, startIndex + ITEMS_PER_PAGE);
@@ -99,13 +102,13 @@ export function NoticesView() {
       {/* Header row */}
       <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-2">
-          <p className="text-xs font-medium text-[#FBBF24]">
+          <p className="font-mono text-xs font-medium text-[#2DD4BF]">
             Campus Circulars · Reverse Archive · SAMPLE
           </p>
-          <h1 className="font-display text-3xl font-bold text-[#F4F6FB] sm:text-4xl">
+          <h1 className="font-display text-3xl font-extrabold tracking-tight text-[#F8F5EE] sm:text-4xl">
             Notices
           </h1>
-          <p className="max-w-xl text-sm text-[#A7B6D4]">
+          <p className="max-w-xl text-sm leading-relaxed text-[#CBD5E1]">
             Displayed in reverse fragments of two. Read the arrows carefully before clicking.
           </p>
         </div>
@@ -119,35 +122,35 @@ export function NoticesView() {
         </button>
       </div>
 
-      {/* Swapped Arrow Pagination Bar + Page Counter */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#1E2E54] bg-[#101A32] px-5 py-4">
+      {/* Swapped Arrow Glass Pagination Bar + Page Counter */}
+      <div className="glass-surface flex flex-wrap items-center justify-between gap-4 rounded-2xl px-5 py-4">
         <div className="flex flex-wrap items-center gap-3">
           <button
             type="button"
             onClick={handleAdvanceLeftArrow}
-            className="inline-flex min-h-[42px] items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-[#F59E0B]/45 bg-[#15213F] px-4 py-2 text-sm font-medium text-[#FDE68A] transition-colors hover:border-[#FBBF24] hover:bg-[#1A294D] hover:text-white cursor-pointer"
+            className="inline-flex min-h-[42px] items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-[#FBBF24]/50 bg-[#111C38] px-4 py-2 text-sm font-medium text-[#FDE68A] transition-all hover:-translate-y-0.5 hover:border-[#FBBF24] hover:text-white cursor-pointer"
           >
             <span aria-hidden="true" className="font-mono text-base">
               ←
             </span>
-            <span>Next page</span>
+            <span>{driftLevel >= 2 ? 'Next page (westward)' : driftLevel >= 1 ? 'Next page (supposedly)' : 'Next page'}</span>
           </button>
 
           <button
             type="button"
             onClick={handleGoBackRightArrow}
-            className="inline-flex min-h-[42px] items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-[#2C4070] bg-[#0E172E] px-4 py-2 text-sm font-medium text-[#CBD5E1] transition-colors hover:border-[#F59E0B]/45 hover:bg-[#15213F] hover:text-[#F4F6FB] cursor-pointer"
+            className="inline-flex min-h-[42px] items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-white/15 bg-[#0A1024] px-4 py-2 text-sm font-medium text-[#CBD5E1] transition-all hover:-translate-y-0.5 hover:border-[#2DD4BF]/55 hover:text-white cursor-pointer"
           >
             <span aria-hidden="true" className="font-mono text-base">
               →
             </span>
-            <span>Previous page</span>
+            <span>{driftLevel >= 2 ? 'Previous page (eastward)' : driftLevel >= 1 ? 'Previous page (allegedly)' : 'Previous page'}</span>
           </button>
         </div>
 
         <div
           aria-live="polite"
-          className="font-mono text-sm font-medium tabular-nums text-[#FBBF24]"
+          className="font-mono text-sm font-semibold tabular-nums text-[#2DD4BF]"
         >
           Page {safePage + 1} of {TOTAL_PAGES}
         </div>
@@ -182,36 +185,36 @@ export function NoticesView() {
                 }
                 tabIndex={!isNoticeOne ? 0 : undefined}
                 role={!isNoticeOne ? 'button' : undefined}
-                className={`rounded-2xl border p-6 transition-colors sm:p-7 ${
+                className={`ivory-panel rounded-2xl p-6 transition-all duration-150 sm:p-8 ${
                   isNoticeOne
-                    ? 'campus-card-amber border-[#F59E0B]/50 bg-[#14203C]'
-                    : 'campus-card border-[#1E2E54] bg-[#101A32] hover:border-[#2C4070] hover:bg-[#131F3A] cursor-pointer'
+                    ? 'ring-2 ring-[#F59E0B]/70'
+                    : 'hover:-translate-y-0.5 cursor-pointer'
                 }`}
               >
-                <div className="flex flex-wrap items-center gap-2 text-xs text-[#9FB0CF]">
-                  <span className="font-mono font-semibold tabular-nums text-[#FBBF24]">
+                <div className="flex flex-wrap items-center gap-2 text-xs text-[#475569]">
+                  <span className="font-mono font-semibold tabular-nums text-[#0F766E]">
                     Notice {notice.id}
                   </span>
                   <span aria-hidden="true">·</span>
                   <span>{notice.date}</span>
                   <span aria-hidden="true">·</span>
-                  <span>SAMPLE</span>
+                  <span className="font-medium text-[#B45309]">SAMPLE</span>
                 </div>
 
-                <h2 className="mt-2.5 font-display text-xl font-bold text-[#F4F6FB] sm:text-2xl">
+                <h2 className="mt-2.5 font-display text-xl font-bold tracking-tight text-[#101828] sm:text-2xl">
                   {notice.title}
                 </h2>
 
-                <p className="mt-2 text-sm leading-relaxed text-[#CBD5E1] sm:text-base">
+                <p className="mt-2.5 max-w-2xl text-sm leading-relaxed text-[#334155] sm:text-base">
                   {notice.summary}
                 </p>
 
                 {isNoticeOne && (
-                  <div className="mt-5 space-y-3 border-t border-[#F59E0B]/25 pt-4">
+                  <div className="mt-6 space-y-3 border-t border-[#D8D1C2] pt-4">
                     <button
                       type="button"
                       onClick={() => setShowTicketConfirm(true)}
-                      className="text-base font-medium text-[#FDE68A] underline decoration-[#F59E0B] underline-offset-4 transition-colors hover:text-white hover:decoration-[#FBBF24] cursor-pointer"
+                      className="text-base font-semibold text-[#0F766E] underline decoration-[#14B8A6] underline-offset-4 transition-colors hover:text-[#101828] cursor-pointer"
                     >
                       Open Hall Ticket
                     </button>
@@ -223,23 +226,23 @@ export function NoticesView() {
                           animate={{ opacity: 1, y: 0 }}
                           exit={{ opacity: 0, y: -4 }}
                           transition={{ duration: 0.16 }}
-                          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#F59E0B]/35 bg-[#0B1224] px-4 py-3 text-xs"
+                          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#B45309]/35 bg-[#FEF3C7] px-4 py-3 text-xs text-[#101828]"
                         >
-                          <span className="font-medium text-[#F4F6FB]">
+                          <span className="font-semibold">
                             Are you sure? Both buttons take you there anyway.
                           </span>
                           <div className="flex flex-wrap items-center gap-2">
                             <button
                               type="button"
                               onClick={proceedToHallTicket}
-                              className="rounded-md border border-[#F59E0B] bg-[#F59E0B] px-3 py-1.5 font-semibold text-[#0B1224] transition-colors hover:bg-[#FBBF24] cursor-pointer"
+                              className="rounded-lg bg-[#101828] px-3 py-1.5 font-semibold text-[#F8F5EE] transition-colors hover:bg-[#1E293B] cursor-pointer"
                             >
                               Yes, open ticket
                             </button>
                             <button
                               type="button"
                               onClick={proceedToHallTicket}
-                              className="rounded-md border border-[#2C4070] bg-[#15213F] px-3 py-1.5 font-medium text-[#FDE68A] transition-colors hover:border-[#F59E0B] cursor-pointer"
+                              className="rounded-lg border border-[#101828]/25 bg-white px-3 py-1.5 font-medium text-[#101828] transition-colors hover:bg-[#F8F5EE] cursor-pointer"
                             >
                               Actually yes too
                             </button>

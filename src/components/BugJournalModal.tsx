@@ -176,7 +176,7 @@ export function BugJournalModal() {
             <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#1E2E54] pt-4">
               <div className="flex flex-wrap items-center gap-4 text-xs text-[#9FB0CF]">
                 <span className="font-mono tabular-nums">
-                  Easter eggs: {easterEggsFound.length}/3
+                  Easter eggs: {easterEggsFound.length}/4
                 </span>
                 <button
                   type="button"

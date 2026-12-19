@@ -177,7 +177,7 @@ export function SurvivalCertificateModal() {
                   <div>
                     <p className="text-[11px] text-[#9FB0CF]">Easter eggs</p>
                     <p className="mt-0.5 font-mono text-lg font-bold tabular-nums text-[#F4F6FB]">
-                      {easterEggsFound.length}/3
+                      {easterEggsFound.length}/4
                     </p>
                   </div>
                 </div>

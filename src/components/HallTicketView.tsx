@@ -10,21 +10,31 @@ import {
 } from '../data/portalData';
 import { usePortalStore } from '../store/usePortalStore';
 import { MitaoeCrest } from './MitaoeCrest';
+import {
+  BOSS_FIGHT_REJECTION_REASONS,
+  getRealityDriftLevel,
+} from '../utils/registrarBrain';
 
-const PREP_STAGES = [
+const BOSS_STAGES = [
   {
-    step: 'Stage 1 of 3',
-    label: 'Consulting the spinning Registrar coin...',
+    step: 'Approval 1 of 3',
+    desk: 'Department Clearance Desk',
+    title: 'Signature Pending in Triplicate',
+    buttonLabel: 'Appeal Politely',
     percent: 33,
   },
   {
-    step: 'Stage 2 of 3',
-    label: 'Polishing the diagonal SAMPLE watermark...',
+    step: 'Approval 2 of 3',
+    desk: 'Alandi Gate Pigeon Committee',
+    title: 'Attendance Audit (74.9% Disputed)',
+    buttonLabel: 'Offer Fictional Crumb',
     percent: 67,
   },
   {
-    step: 'Stage 3 of 3',
-    label: 'Aligning borders by mild guesswork...',
+    step: 'Approval 3 of 3',
+    desk: 'The Registrar — Final Stamp',
+    title: 'Block C, Room 000 Sign-Off',
+    buttonLabel: 'Proceed to Confirmation',
     percent: 96,
   },
 ] as const;
@@ -43,16 +53,21 @@ export function HallTicketView() {
 
   const studentName = usePortalStore((state) => state.studentName);
   const confusionCount = usePortalStore((state) => state.confusionCount);
+  const downloadAttempts = usePortalStore((state) => state.downloadAttempts);
+  const totalInteractions = usePortalStore((state) => state.totalInteractions);
   const hallTicketDownloaded = usePortalStore((state) => state.hallTicketDownloaded);
   const downloadButtonDodged = usePortalStore((state) => state.downloadButtonDodged);
   const setHallTicketDownloaded = usePortalStore((state) => state.setHallTicketDownloaded);
   const markDownloadButtonDodged = usePortalStore((state) => state.markDownloadButtonDodged);
+  const recordDownloadAttempt = usePortalStore((state) => state.recordDownloadAttempt);
   const unlockAchievement = usePortalStore((state) => state.unlockAchievement);
   const navigateDirect = usePortalStore((state) => state.navigateDirect);
   const openResetModal = usePortalStore((state) => state.openResetModal);
   const openCertificateModal = usePortalStore((state) => state.openCertificateModal);
   const playCue = usePortalStore((state) => state.playCue);
   const addToast = usePortalStore((state) => state.addToast);
+
+  const driftLevel = getRealityDriftLevel(totalInteractions);
 
   useEffect(() => {
     return () => {
@@ -65,24 +80,7 @@ export function HallTicketView() {
   const displayName = studentName.trim() || SAMPLE_STUDENT.defaultGreetingName;
   const clickWord = confusionCount === 1 ? 'click' : 'clicks';
 
-  // 3. Skippable 3-stage fake preparation sequence before confirmation modal
-  useEffect(() => {
-    if (!prepOpen) return;
-
-    const timer = window.setTimeout(() => {
-      if (prepStage < PREP_STAGES.length - 1) {
-        setPrepStage((prev) => prev + 1);
-      } else {
-        setPrepOpen(false);
-        setPrepStage(0);
-        setModalOpen(true);
-      }
-    }, 1050);
-
-    return () => window.clearTimeout(timer);
-  }, [prepOpen, prepStage]);
-
-  // Escape handling for prep modal & confirmation modal
+  // Escape handling for Boss Fight modal & confirmation modal
   useEffect(() => {
     if (!modalOpen && !prepOpen) return;
 
@@ -120,8 +118,23 @@ export function HallTicketView() {
 
   const handleStartDownloadFlow = () => {
     playCue('modal');
+    recordDownloadAttempt();
     setPrepStage(0);
     setPrepOpen(true);
+  };
+
+  const handleAdvanceBossStage = () => {
+    if (prepStage < BOSS_STAGES.length - 1) {
+      playCue('arrow');
+      setPrepStage((prev) => prev + 1);
+      addToast('Approval escalated to the next desk.', 'nav');
+      return;
+    }
+    playCue('modal');
+    setPrepOpen(false);
+    setPrepStage(0);
+    setModalOpen(true);
+    addToast('All fictional desks reluctantly stamped your ticket.', 'info');
   };
 
   const handleSkipPrep = () => {
@@ -129,7 +142,7 @@ export function HallTicketView() {
     setPrepOpen(false);
     setPrepStage(0);
     setModalOpen(true);
-    addToast('Skipped fake preparation. Smart move.', 'info');
+    addToast('Skipped approval bureaucracy. Smart move.', 'info');
   };
 
   const handleToggleFlip = () => {
@@ -156,7 +169,7 @@ export function HallTicketView() {
       const dataUrl = await toPng(ticketFrontRef.current, {
         cacheBust: true,
         pixelRatio: 2,
-        backgroundColor: '#0E172E',
+        backgroundColor: '#F8F5EE',
       });
 
       const link = document.createElement('a');
@@ -179,7 +192,11 @@ export function HallTicketView() {
     }
   };
 
-  const currentPrep = PREP_STAGES[prepStage];
+  const currentStage = BOSS_STAGES[prepStage];
+  const currentRejectionReason =
+    BOSS_FIGHT_REJECTION_REASONS[
+      (downloadAttempts + prepStage) % BOSS_FIGHT_REJECTION_REASONS.length
+    ];
 
   return (
     <motion.section
@@ -223,14 +240,14 @@ export function HallTicketView() {
         </div>
       ) : (
         <div className="space-y-2">
-          <p className="text-xs font-medium text-[#FBBF24]">
+          <p className="font-mono text-xs font-medium text-[#2DD4BF]">
             Examination Desk · Fictional Record · SAMPLE
           </p>
-          <h1 className="font-display text-3xl font-bold text-[#F4F6FB] sm:text-4xl">
+          <h1 className="font-display text-3xl font-extrabold tracking-tight text-[#F8F5EE] sm:text-4xl">
             Hall Ticket
           </h1>
-          <p className="max-w-2xl text-sm text-[#A7B6D4]">
-            Review your fictional examination details, flip the ticket to check exam rules, or
+          <p className="max-w-2xl text-sm leading-relaxed text-[#CBD5E1]">
+            Review your archival SAMPLE hall ticket, flip to inspect examination rules, or
             save a watermarked PNG copy.
           </p>
         </div>
@@ -244,11 +261,11 @@ export function HallTicketView() {
           style={{ transformStyle: 'preserve-3d' }}
           className="relative w-full"
         >
-          {/* FRONT FACE (captured by html-to-image) */}
+          {/* FRONT FACE (archival ivory ticket captured by html-to-image) */}
           <div
             ref={ticketFrontRef}
             style={{ backfaceVisibility: 'hidden' }}
-            className={`relative overflow-hidden rounded-2xl border border-[#F59E0B]/40 bg-[#0E172E] p-6 text-[#F4F6FB] sm:p-8 ${
+            className={`ivory-panel relative overflow-hidden rounded-2xl p-6 text-[#101828] sm:p-8 ${
               isFlipped ? 'pointer-events-none' : ''
             }`}
           >
@@ -259,7 +276,7 @@ export function HallTicketView() {
             >
               <span
                 style={{ transform: 'rotate(-24deg)' }}
-                className="font-display text-6xl font-bold tracking-[0.28em] text-[#F59E0B]/16 sm:text-8xl"
+                className="font-display text-6xl font-extrabold tracking-[0.28em] text-[#B45309]/14 sm:text-8xl"
               >
                 SAMPLE
               </span>
@@ -267,86 +284,91 @@ export function HallTicketView() {
 
             <div className="relative z-20 space-y-6">
               {/* Ticket Header */}
-              <div className="flex flex-col gap-3 border-b border-[#1E2E54] pb-5 sm:flex-row sm:items-start sm:justify-between">
-                <div className="flex items-start gap-3">
-                  <MitaoeCrest />
+              <div className="flex flex-col gap-3 border-b border-[#D8D1C2] pb-5 sm:flex-row sm:items-start sm:justify-between">
+                <div className="flex items-start gap-3.5">
+                  <MitaoeCrest size="md" />
                   <div className="space-y-1">
-                    <p className="font-mono text-xs font-medium text-[#FBBF24]">
+                    <p className="font-mono text-xs font-semibold text-[#0F766E]">
                       MITAOE BUG_03 · EXAMINATION CELL (SAMPLE)
                     </p>
-                    <h2 className="font-display text-2xl font-bold text-[#F4F6FB]">
+                    <h2 className="font-display text-2xl font-extrabold tracking-tight text-[#101828]">
                       End-Semester Hall Ticket
                     </h2>
                   </div>
                 </div>
                 <div className="text-left sm:text-right">
-                  <p className="text-xs text-[#9FB0CF]">Exam centre</p>
-                  <p className="font-mono text-xs font-medium text-[#FDE68A]">
+                  <p className="text-xs font-medium text-[#475569]">Exam centre</p>
+                  <p className="font-mono text-xs font-semibold text-[#92400E]">
                     {SAMPLE_STUDENT.examCentre}
                   </p>
+                  {driftLevel >= 2 && (
+                    <p className="mt-0.5 text-[10px] font-medium text-[#B91C1C]">
+                      Room 000 may shift slightly during audits
+                    </p>
+                  )}
                 </div>
               </div>
 
               {/* Student Details */}
-              <dl className="grid grid-cols-1 gap-4 rounded-xl border border-[#1E2E54] bg-[#0B1224]/85 p-5 sm:grid-cols-3">
+              <dl className="grid grid-cols-1 gap-4 rounded-xl border border-[#D8D1C2] bg-[#EFEAE0] p-5 sm:grid-cols-3">
                 <div>
-                  <dt className="text-xs text-[#9FB0CF]">Candidate Name</dt>
-                  <dd className="mt-1 text-base font-semibold text-[#F4F6FB]">
+                  <dt className="text-xs font-medium text-[#475569]">Candidate Name</dt>
+                  <dd className="mt-1 text-base font-bold text-[#101828]">
                     {displayName}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-[#9FB0CF]">Roll Number (SAMPLE)</dt>
-                  <dd className="mt-1 font-mono text-sm font-semibold tabular-nums text-[#FDE68A]">
+                  <dt className="text-xs font-medium text-[#475569]">Roll Number (SAMPLE)</dt>
+                  <dd className="mt-1 font-mono text-sm font-semibold tabular-nums text-[#0F766E]">
                     {SAMPLE_STUDENT.rollNumber}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-[#9FB0CF]">Programme</dt>
-                  <dd className="mt-1 text-sm font-medium text-[#CBD5E1]">
+                  <dt className="text-xs font-medium text-[#475569]">Programme</dt>
+                  <dd className="mt-1 text-sm font-medium text-[#334155]">
                     {SAMPLE_STUDENT.program}
                   </dd>
                 </div>
               </dl>
 
               {/* Exam Schedule Table */}
-              <div className="overflow-x-auto rounded-xl border border-[#1E2E54]">
+              <div className="overflow-x-auto rounded-xl border border-[#D8D1C2] bg-white">
                 <table className="w-full min-w-[600px] border-collapse text-left">
                   <thead>
-                    <tr className="border-b border-[#1E2E54] bg-[#101A32]">
-                      <th className="px-4 py-3 font-mono text-xs font-medium text-[#9FB0CF]">
+                    <tr className="border-b border-[#D8D1C2] bg-[#EFEAE0]">
+                      <th className="px-4 py-3 font-mono text-xs font-semibold text-[#475569]">
                         Code
                       </th>
-                      <th className="px-4 py-3 text-xs font-medium text-[#9FB0CF]">
+                      <th className="px-4 py-3 text-xs font-semibold text-[#475569]">
                         Subject
                       </th>
-                      <th className="px-4 py-3 font-mono text-xs font-medium text-[#9FB0CF]">
+                      <th className="px-4 py-3 font-mono text-xs font-semibold text-[#475569]">
                         Date
                       </th>
-                      <th className="px-4 py-3 font-mono text-xs font-medium text-[#9FB0CF]">
+                      <th className="px-4 py-3 font-mono text-xs font-semibold text-[#475569]">
                         Time
                       </th>
-                      <th className="px-4 py-3 text-xs font-medium text-[#9FB0CF]">
+                      <th className="px-4 py-3 text-xs font-semibold text-[#475569]">
                         Room
                       </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#1E2E54]/70 bg-[#0B1224]/70 text-sm">
+                  <tbody className="divide-y divide-[#E4DEC9] text-sm">
                     {SAMPLE_EXAMS.map((exam) => (
                       <tr key={exam.code}>
-                        <td className="px-4 py-3 font-mono text-xs font-semibold tabular-nums text-[#FBBF24] whitespace-nowrap">
+                        <td className="px-4 py-3 font-mono text-xs font-semibold tabular-nums text-[#0F766E] whitespace-nowrap">
                           {exam.code}
                         </td>
-                        <td className="px-4 py-3 font-medium text-[#F4F6FB]">
+                        <td className="px-4 py-3 font-semibold text-[#101828]">
                           {exam.subject}
                         </td>
-                        <td className="px-4 py-3 font-mono text-xs tabular-nums text-[#CBD5E1] whitespace-nowrap">
+                        <td className="px-4 py-3 font-mono text-xs tabular-nums text-[#334155] whitespace-nowrap">
                           {exam.date}
                         </td>
-                        <td className="px-4 py-3 font-mono text-xs tabular-nums text-[#CBD5E1] whitespace-nowrap">
+                        <td className="px-4 py-3 font-mono text-xs tabular-nums text-[#334155] whitespace-nowrap">
                           {exam.time}
                         </td>
-                        <td className="px-4 py-3 text-xs text-[#A7B6D4] whitespace-nowrap">
+                        <td className="px-4 py-3 text-xs font-medium text-[#475569] whitespace-nowrap">
                           {exam.room}
                         </td>
                       </tr>
@@ -355,7 +377,7 @@ export function HallTicketView() {
                 </table>
               </div>
 
-              <p className="text-xs text-[#8DA2C8]">
+              <p className="text-xs text-[#475569]">
                 {MITAOE_CREDIT_LINE} This is a sample hall ticket.
               </p>
             </div>
@@ -467,7 +489,7 @@ export function HallTicketView() {
         </button>
       </div>
 
-      {/* 3. Skippable 3-Stage Fake Preparation Sequence */}
+      {/* Hall Ticket Boss Fight: Skippable 3-Stage Satirical Approval Procedure */}
       <AnimatePresence>
         {prepOpen && (
           <motion.div
@@ -476,6 +498,10 @@ export function HallTicketView() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.16 }}
+            onClick={() => {
+              setPrepOpen(false);
+              setPrepStage(0);
+            }}
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
           >
             <motion.div
@@ -486,37 +512,60 @@ export function HallTicketView() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: 8 }}
               transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-              className="w-full max-w-md space-y-5 rounded-2xl border border-[#F59E0B]/40 bg-[#101A32] p-6 shadow-2xl shadow-black/60"
+              onClick={(event) => event.stopPropagation()}
+              className="w-full max-w-md space-y-5 rounded-2xl border border-[#F59E0B]/45 bg-[#101A32] p-6 shadow-2xl shadow-black/60"
             >
-              <div className="space-y-1">
-                <p className="font-mono text-xs font-medium text-[#FBBF24]">
-                  {currentPrep.step} · Completely unnecessary
-                </p>
-                <h3
-                  id="hallticket-prep-title"
-                  className="font-display text-xl font-bold text-[#F4F6FB]"
+              <div className="flex items-start justify-between gap-3">
+                <div className="space-y-1">
+                  <p className="font-mono text-xs font-medium text-[#FBBF24]">
+                    {currentStage.step} · {currentStage.desk}
+                  </p>
+                  <h3
+                    id="hallticket-prep-title"
+                    className="font-display text-xl font-bold text-[#F4F6FB]"
+                  >
+                    {currentStage.title}
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPrepOpen(false);
+                    setPrepStage(0);
+                  }}
+                  aria-label="Close approval sequence"
+                  className="rounded p-1 text-[#A7B6D4] transition-colors hover:bg-[#1E2E54] hover:text-white cursor-pointer"
                 >
-                  Preparing Your Sample Ticket
-                </h3>
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
               </div>
 
-              <p className="text-sm text-[#CBD5E1]">{currentPrep.label}</p>
+              <div className="rounded-lg border border-[#DC2626]/40 bg-[#991B1B]/18 px-4 py-3 text-xs leading-relaxed text-[#FECACA]">
+                {currentRejectionReason}
+              </div>
 
               <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#1E2E54]">
                 <motion.div
-                  animate={{ width: `${currentPrep.percent}%` }}
-                  transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+                  animate={{ width: `${currentStage.percent}%` }}
+                  transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
                   className="h-full rounded-full bg-[#F59E0B]"
                 />
               </div>
 
-              <div className="flex justify-end">
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                 <button
                   type="button"
                   onClick={handleSkipPrep}
-                  className="text-sm font-medium text-[#FDE68A] underline decoration-[#F59E0B] underline-offset-4 transition-colors hover:text-white cursor-pointer"
+                  className="text-xs font-medium text-[#FDE68A] underline decoration-[#F59E0B] underline-offset-4 transition-colors hover:text-white cursor-pointer"
                 >
-                  Skip preparation
+                  Skip approval
+                </button>
+                <button
+                  type="button"
+                  onClick={handleAdvanceBossStage}
+                  className="min-h-[40px] rounded-lg border border-[#F59E0B] bg-[#F59E0B] px-4 py-2 text-xs font-semibold text-[#0B1224] transition-colors hover:bg-[#FBBF24] cursor-pointer"
+                >
+                  {currentStage.buttonLabel}
                 </button>
               </div>
             </motion.div>

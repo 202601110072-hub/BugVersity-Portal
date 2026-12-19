@@ -1,16 +1,27 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowLeft, Home, Menu, Volume2, VolumeX, X } from 'lucide-react';
-import { VIEW_LABELS, VIEW_ORDER } from '../data/portalData';
+import { ArrowLeft, Compass, Home, Menu, Volume2, VolumeX, X } from 'lucide-react';
+import { VIEW_LABELS, VIEW_ORDER, getOffsetTarget } from '../data/portalData';
 import { usePortalStore } from '../store/usePortalStore';
+import { getDriftLabel, getRealityDriftLevel } from '../utils/registrarBrain';
+import { AuditModal } from './AuditModal';
 import { BugJournalModal } from './BugJournalModal';
 import { ConfettiBurst } from './ConfettiBurst';
+import { DiagnosticsModal } from './DiagnosticsModal';
 import { HelpDeskWidget } from './HelpDeskWidget';
 import { MitaoeCrest } from './MitaoeCrest';
 import { PortalUtilities } from './PortalUtilities';
+import { RegistrarPanel } from './RegistrarPanel';
 import { ResetConfirmModal } from './ResetConfirmModal';
 import { SurvivalCertificateModal } from './SurvivalCertificateModal';
 import { ToastStack } from './ToastStack';
+
+const DRIFT_GLOW_CLASSES: Record<0 | 1 | 2 | 3, string> = {
+  0: 'bg-[radial-gradient(ellipse_78%_48%_at_50%_-6%,rgba(245,158,11,0.16),transparent_64%),radial-gradient(ellipse_50%_40%_at_86%_88%,rgba(20,184,166,0.11),transparent_72%)]',
+  1: 'bg-[radial-gradient(ellipse_78%_50%_at_46%_-6%,rgba(234,138,12,0.20),transparent_65%),radial-gradient(ellipse_52%_40%_at_84%_88%,rgba(20,184,166,0.12),transparent_72%)]',
+  2: 'bg-[radial-gradient(ellipse_82%_52%_at_52%_-8%,rgba(194,65,12,0.22),transparent_66%),radial-gradient(ellipse_56%_42%_at_18%_86%,rgba(45,212,191,0.12),transparent_72%)]',
+  3: 'bg-[radial-gradient(ellipse_86%_54%_at_50%_-10%,rgba(185,28,28,0.22),transparent_68%),radial-gradient(ellipse_56%_44%_at_82%_85%,rgba(245,158,11,0.16),transparent_72%)]',
+};
 
 interface AppShellProps {
   children: ReactNode;
@@ -22,10 +33,12 @@ export function AppShell({ children }: AppShellProps) {
     count: 0,
     lastAt: 0,
   });
+  const secretBufferRef = useRef('');
 
   const currentView = usePortalStore((state) => state.currentView);
   const previousView = usePortalStore((state) => state.previousView);
   const confusionCount = usePortalStore((state) => state.confusionCount);
+  const totalInteractions = usePortalStore((state) => state.totalInteractions);
   const ragebaitOpen = usePortalStore((state) => state.ragebaitOpen);
   const soundEnabled = usePortalStore((state) => state.soundEnabled);
   const toggleSound = usePortalStore((state) => state.toggleSound);
@@ -35,13 +48,44 @@ export function AppShell({ children }: AppShellProps) {
   const navigateDirect = usePortalStore((state) => state.navigateDirect);
   const floatingBack = usePortalStore((state) => state.floatingBack);
   const floatingHome = usePortalStore((state) => state.floatingHome);
+  const openDiagnostics = usePortalStore((state) => state.openDiagnostics);
+
+  const driftLevel = getRealityDriftLevel(totalInteractions);
+
+  // Secret System Diagnostics keyboard sequence ("BUG3" outside input fields)
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      if (event.key.length !== 1) return;
+
+      const next = `${secretBufferRef.current}${event.key.toUpperCase()}`.slice(-4);
+      secretBufferRef.current = next;
+      if (next === 'BUG3') {
+        secretBufferRef.current = '';
+        openDiagnostics();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [openDiagnostics]);
 
   const handleTabClick = (tabId: typeof VIEW_ORDER[number]) => {
     navigateByOffsetTab(tabId);
     setMobileMenuOpen(false);
   };
 
-  // Easter Egg #1: triple-clicking the typographic crest unlocks the secret pigeon perch
+  // Easter Egg #1: triple-clicking the metallic typographic crest
   const handleCrestWordmarkClick = () => {
     const now = Date.now();
     if (now - crestClicksRef.current.lastAt < 900) {
@@ -64,45 +108,65 @@ export function AppShell({ children }: AppShellProps) {
     navigateDirect('home', 'Returned home via wordmark.');
   };
 
+  const formatTabCaption = (tabId: typeof VIEW_ORDER[number]) => {
+    const dest = getOffsetTarget(tabId);
+    return `Leaving: ${VIEW_LABELS[tabId]} → ${VIEW_LABELS[dest]}`;
+  };
+
   return (
-    <div className="flex min-h-screen flex-col bg-[#0B1224] text-[#F4F6FB]">
-      {/* Subtle layered twilight campus ambient depth (compositor-only) */}
+    <div className="relative flex min-h-screen flex-col overflow-x-clip bg-[#070B18] text-[#F4F6FB]">
+      {/* Subtle drifting midnight-campus ambient spotlight (compositor-only, responds to Reality Drift) */}
       <div
         aria-hidden="true"
-        className="campus-ambient-glow pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_75%_45%_at_50%_-8%,rgba(245,158,11,0.14),transparent_62%),radial-gradient(ellipse_48%_36%_at_88%_92%,rgba(59,130,246,0.08),transparent_70%)]"
+        className={`campus-ambient-glow pointer-events-none fixed inset-0 transition-all duration-700 ${DRIFT_GLOW_CLASSES[driftLevel]}`}
       />
 
-      {/* Subtle architectural dot grid for quiet campus depth */}
+      {/* Faint animated architectural perspective grid along lower horizon */}
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 opacity-[0.045] [background-image:radial-gradient(#FDE68A_0.75px,transparent_0.75px)] [background-size:28px_28px]"
+        className="pointer-events-none fixed inset-x-0 bottom-0 h-[42vh] overflow-hidden opacity-45 [mask-image:linear-gradient(to_top,rgba(0,0,0,0.7)_0%,transparent_100%)]"
+      >
+        <div className="campus-grid-floor h-[200%] w-full origin-bottom" />
+      </div>
+
+      {/* Subtle architectural dot matrix across upper twilight sky */}
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none fixed inset-0 transition-opacity duration-700 [background-image:radial-gradient(#FDE68A_0.7px,transparent_0.7px)] [background-size:32px_32px] ${
+          driftLevel >= 2 ? 'opacity-[0.06]' : 'opacity-[0.04]'
+        }`}
       />
 
-      {/* Top Navigation Bar */}
-      <header className="sticky top-0 z-40 border-b border-[#1E2E54]/85 bg-[#0B1224]/92 backdrop-blur-md">
+      {/* Premium Glass Sticky Header */}
+      <header className="sticky top-0 z-40 border-b border-white/10 bg-[#070B18]/86 backdrop-blur-xl">
         {/* Quiet institutional line */}
-        <div className="border-b border-[#1E2E54]/60 bg-[#070C1A]/95 px-4 py-1 text-center text-[11px] font-medium text-[#A7B6D4]">
-          MIT Academy of Engineering, Pune · Alandi Campus
+        <div className="border-b border-white/8 bg-[#050812]/90 px-4 py-1 text-center text-[11px] font-medium tracking-wide text-[#B7C5E0]">
+          <span>MIT Academy of Engineering, Pune · Alandi Campus</span>
+          {driftLevel >= 2 && (
+            <span className="ml-2 font-mono text-[10px] text-[#2DD4BF]">
+              · {getDriftLabel(driftLevel)}
+            </span>
+          )}
         </div>
 
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:gap-6 sm:px-6 lg:px-8">
-          {/* Zone 1: Typographic crest + wordmark (triple-click Easter egg) */}
+        <div className="mx-auto flex min-h-[76px] max-w-7xl items-center justify-between gap-4 px-4 py-2 sm:px-6 lg:px-8">
+          {/* Zone 1: Custom metallic typographic crest + wordmark (triple-click Easter egg) */}
           <button
             type="button"
             onClick={handleCrestWordmarkClick}
             title="BugVersity Home (try triple-clicking)"
-            className="flex shrink-0 items-center gap-2.5 whitespace-nowrap text-left transition-colors hover:text-[#FBBF24] cursor-pointer"
+            className="flex shrink-0 items-center gap-3 whitespace-nowrap text-left transition-colors hover:text-[#FDE68A] cursor-pointer"
           >
-            <MitaoeCrest compact />
-            <span className="font-display text-lg font-bold tracking-tight text-[#F4F6FB] sm:text-xl">
+            <MitaoeCrest size="sm" />
+            <span className="font-display text-lg font-bold tracking-tight text-[#F8F5EE] sm:text-xl">
               BugVersity
             </span>
           </button>
 
-          {/* Zone 2: Offset-by-one tabs (active style highlights the view just LEFT) */}
+          {/* Zone 2: Premium 3D Offset-by-One Tab Bar with subtle directional captions */}
           <nav
             aria-label="Portal views"
-            className="hidden items-center gap-1 lg:flex"
+            className="hidden items-center gap-2 lg:flex"
           >
             {VIEW_ORDER.map((tabId) => {
               const isHighlightedAsPrevious = previousView === tabId;
@@ -112,19 +176,30 @@ export function AppShell({ children }: AppShellProps) {
                   type="button"
                   onClick={() => handleTabClick(tabId)}
                   aria-current={currentView === tabId ? 'page' : undefined}
-                  className={`relative shrink-0 whitespace-nowrap rounded-md px-4 py-2 text-sm font-medium transition-colors cursor-pointer ${
+                  className={`group flex min-w-[132px] shrink-0 flex-col items-center justify-center rounded-xl px-3.5 py-2 text-center cursor-pointer ${
                     isHighlightedAsPrevious
-                      ? 'bg-[#F59E0B]/16 text-[#FDE68A] ring-1 ring-inset ring-[#F59E0B]/40'
-                      : 'text-[#A7B6D4] hover:bg-[#15213F] hover:text-[#F4F6FB]'
+                      ? 'nav-tab-3d-active text-[#FEF3C7]'
+                      : 'nav-tab-3d text-[#CBD5E1] hover:text-[#F8F5EE]'
                   }`}
                 >
-                  {VIEW_LABELS[tabId]}
+                  <span className="whitespace-nowrap font-display text-sm font-semibold leading-tight tracking-tight">
+                    {VIEW_LABELS[tabId]}
+                  </span>
+                  <span
+                    className={`mt-0.5 whitespace-nowrap font-mono text-[10px] leading-none transition-colors ${
+                      isHighlightedAsPrevious
+                        ? 'text-[#FDE68A]'
+                        : 'text-[#8EA2C8] group-hover:text-[#2DD4BF]'
+                    }`}
+                  >
+                    {formatTabCaption(tabId)}
+                  </span>
                 </button>
               );
             })}
           </nav>
 
-          {/* Zone 3: Sound toggle + interactive Ragebait/Confusion Meter chip + mobile menu */}
+          {/* Zone 3: Sound toggle + interactive Confusion Meter + mobile menu */}
           <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
             <button
               type="button"
@@ -132,12 +207,12 @@ export function AppShell({ children }: AppShellProps) {
               aria-pressed={soundEnabled}
               className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                 soundEnabled
-                  ? 'border-[#FBBF24]/55 bg-[#F59E0B]/18 text-[#FDE68A]'
-                  : 'border-[#2C4070] bg-[#101A32] text-[#A7B6D4] hover:border-[#F59E0B]/45 hover:text-[#F4F6FB]'
+                  ? 'border-[#2DD4BF]/55 bg-[#14B8A6]/18 text-[#99F6E4]'
+                  : 'border-white/15 bg-[#0C1329]/90 text-[#CBD5E1] hover:border-[#FBBF24]/50 hover:text-[#F8F5EE]'
               }`}
             >
               {soundEnabled ? (
-                <Volume2 className="h-3.5 w-3.5 text-[#FBBF24]" aria-hidden="true" />
+                <Volume2 className="h-3.5 w-3.5 text-[#2DD4BF]" aria-hidden="true" />
               ) : (
                 <VolumeX className="h-3.5 w-3.5" aria-hidden="true" />
               )}
@@ -151,8 +226,8 @@ export function AppShell({ children }: AppShellProps) {
               aria-label={`Confusion meter: ${confusionCount}. Click to toggle Ragebait Meter breakdown.`}
               className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                 ragebaitOpen
-                  ? 'border-[#FBBF24] bg-[#F59E0B]/22 text-[#FEF3C7]'
-                  : 'border-[#F59E0B]/35 bg-[#101A32] text-[#FDE68A] hover:border-[#FBBF24]'
+                  ? 'border-[#FBBF24] bg-[#F59E0B]/24 text-[#FEF3C7]'
+                  : 'border-[#F59E0B]/40 bg-[#0C1329]/90 text-[#FDE68A] hover:border-[#FBBF24]'
               }`}
             >
               <span className="hidden sm:inline">Confusion</span>
@@ -167,7 +242,7 @@ export function AppShell({ children }: AppShellProps) {
               aria-expanded={mobileMenuOpen}
               aria-controls="mobile-portal-nav"
               aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-[#1E2E54] bg-[#101A32] text-[#F4F6FB] transition-colors hover:border-[#F59E0B]/50 hover:text-[#FBBF24] lg:hidden cursor-pointer"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/15 bg-[#0C1329] text-[#F8F5EE] transition-colors hover:border-[#FBBF24]/55 hover:text-[#FDE68A] lg:hidden cursor-pointer"
             >
               {mobileMenuOpen ? (
                 <X className="h-5 w-5" aria-hidden="true" />
@@ -178,7 +253,7 @@ export function AppShell({ children }: AppShellProps) {
           </div>
         </div>
 
-        {/* Mobile/tablet collapsible tab drawer */}
+        {/* Mobile/tablet collapsible 3D tab drawer */}
         <AnimatePresence initial={false}>
           {mobileMenuOpen && (
             <motion.nav
@@ -188,9 +263,9 @@ export function AppShell({ children }: AppShellProps) {
               animate={{ opacity: 1, height: 'auto' }}
               exit={{ opacity: 0, height: 0 }}
               transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-              className="overflow-hidden border-t border-[#1E2E54] bg-[#101A32] lg:hidden"
+              className="overflow-hidden border-t border-white/10 bg-[#0A1024]/98 lg:hidden"
             >
-              <div className="grid grid-cols-2 gap-2 p-4">
+              <div className="grid grid-cols-2 gap-2.5 p-4">
                 {VIEW_ORDER.map((tabId) => {
                   const isHighlightedAsPrevious = previousView === tabId;
                   return (
@@ -199,13 +274,22 @@ export function AppShell({ children }: AppShellProps) {
                       type="button"
                       onClick={() => handleTabClick(tabId)}
                       aria-current={currentView === tabId ? 'page' : undefined}
-                      className={`min-h-[44px] whitespace-nowrap rounded-md px-4 py-2.5 text-left text-sm font-medium transition-colors cursor-pointer ${
+                      className={`flex min-h-[54px] flex-col items-start justify-center rounded-xl px-4 py-2.5 text-left cursor-pointer ${
                         isHighlightedAsPrevious
-                          ? 'bg-[#F59E0B]/18 text-[#FDE68A] ring-1 ring-inset ring-[#F59E0B]/40'
-                          : 'bg-[#15213F] text-[#CBD5E1] hover:text-[#F4F6FB]'
+                          ? 'nav-tab-3d-active text-[#FEF3C7]'
+                          : 'nav-tab-3d text-[#CBD5E1] hover:text-[#F8F5EE]'
                       }`}
                     >
-                      {VIEW_LABELS[tabId]}
+                      <span className="font-display text-sm font-semibold">
+                        {VIEW_LABELS[tabId]}
+                      </span>
+                      <span
+                        className={`mt-0.5 font-mono text-[10px] ${
+                          isHighlightedAsPrevious ? 'text-[#FDE68A]' : 'text-[#8EA2C8]'
+                        }`}
+                      >
+                        {formatTabCaption(tabId)}
+                      </span>
                     </button>
                   );
                 })}
@@ -216,14 +300,14 @@ export function AppShell({ children }: AppShellProps) {
       </header>
 
       {/* Main content container */}
-      <main className="relative z-10 mx-auto w-full max-w-6xl flex-1 px-4 pb-12 pt-6 sm:px-6 sm:pt-8 lg:px-8">
+      <main className="relative z-10 mx-auto w-full max-w-7xl flex-1 px-4 pb-16 pt-6 sm:px-6 sm:pt-8 lg:px-8">
         <PortalUtilities />
         {children}
       </main>
 
       {/* Quiet Footer with required challenge disclaimer + Easter Egg #3 */}
-      <footer className="relative z-10 border-t border-[#1E2E54]/80 bg-[#070C1A]/75 px-4 pb-28 pt-6 text-center text-xs text-[#9FB0CF] sm:pb-12">
-        <p className="font-medium text-[#CBD5E1]">
+      <footer className="relative z-10 border-t border-white/10 bg-[#050812]/80 px-4 pb-28 pt-7 text-center text-xs text-[#9FB0CF] backdrop-blur-md sm:pb-12">
+        <p className="font-medium text-[#E2E8F0]">
           Built for the MITAOE BUG_03 challenge.{' '}
           <button
             type="button"
@@ -233,7 +317,7 @@ export function AppShell({ children }: AppShellProps) {
                 'Easter egg found! Even Prof. A. Paradox is three nested divs in a trench coat.',
               )
             }
-            className="underline decoration-[#2C4070] underline-offset-4 transition-colors hover:text-[#FDE68A] hover:decoration-[#F59E0B] cursor-pointer"
+            className="underline decoration-[#2DD4BF]/50 underline-offset-4 transition-colors hover:text-[#FDE68A] hover:decoration-[#FBBF24] cursor-pointer"
           >
             No real student data used.
           </button>
@@ -243,26 +327,38 @@ export function AppShell({ children }: AppShellProps) {
         </p>
       </footer>
 
-      {/* Floating awkward Back & Home round buttons (bottom-left) */}
+      {/* Awkward floating round Back & Home controls + subtle animated compass dial (bottom-left) */}
       <div className="fixed bottom-4 left-4 z-40 flex items-center gap-2.5 sm:bottom-6 sm:left-6">
-        <button
-          type="button"
-          onClick={floatingBack}
-          title="Back"
-          aria-label="Back"
-          className="inline-flex h-12 w-12 items-center justify-center rounded-full border border-[#F59E0B]/35 bg-[#101A32]/95 text-[#FDE68A] shadow-lg shadow-black/40 backdrop-blur-md transition-transform duration-150 hover:scale-105 hover:border-[#FBBF24] hover:text-[#FBBF24] active:scale-95 cursor-pointer"
-        >
-          <ArrowLeft className="h-5 w-5" aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          onClick={floatingHome}
-          title="Home"
-          aria-label="Home"
-          className="inline-flex h-12 w-12 items-center justify-center rounded-full border border-[#2C4070] bg-[#101A32]/95 text-[#F4F6FB] shadow-lg shadow-black/40 backdrop-blur-md transition-transform duration-150 hover:scale-105 hover:border-[#F59E0B]/60 hover:text-[#FDE68A] active:scale-95 cursor-pointer"
-        >
-          <Home className="h-5 w-5" aria-hidden="true" />
-        </button>
+        <div className="glass-surface flex items-center gap-2 rounded-full p-1.5">
+          <button
+            type="button"
+            onClick={floatingBack}
+            title="Back (actually steps forward)"
+            aria-label="Back"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#FBBF24]/50 bg-gradient-to-b from-[#1E2E54] to-[#0C1329] text-[#FDE68A] shadow-inner transition-transform duration-150 hover:scale-105 hover:border-[#FDE68A] hover:text-white active:scale-95 cursor-pointer"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          </button>
+
+          <button
+            type="button"
+            onClick={floatingHome}
+            title="Home (returns to previous view)"
+            aria-label="Home"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-gradient-to-b from-[#162244] to-[#0A1024] text-[#F8F5EE] shadow-inner transition-transform duration-150 hover:scale-105 hover:border-[#2DD4BF]/65 hover:text-[#99F6E4] active:scale-95 cursor-pointer"
+          >
+            <Home className="h-4 w-4" aria-hidden="true" />
+          </button>
+
+          {/* Subtle animated compass / direction dial */}
+          <span
+            aria-hidden="true"
+            title="Misleading campus compass"
+            className="hidden h-9 w-9 items-center justify-center rounded-full border border-[#2DD4BF]/30 bg-[#070B18]/80 text-[#2DD4BF] sm:inline-flex"
+          >
+            <Compass className="compass-needle-sway h-4 w-4" />
+          </span>
+        </div>
       </div>
 
       {/* Scripted Help Desk floating chat (bottom-right) */}
@@ -270,6 +366,9 @@ export function AppShell({ children }: AppShellProps) {
 
       {/* Modals & Effects */}
       <BugJournalModal />
+      <RegistrarPanel />
+      <DiagnosticsModal />
+      <AuditModal />
       <ResetConfirmModal />
       <SurvivalCertificateModal />
       <ConfettiBurst />

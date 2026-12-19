@@ -5,16 +5,31 @@
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
 
-  --color-twilight-950: #070C1A;
-  --color-twilight-900: #0B1224;
-  --color-twilight-850: #101A32;
-  --color-twilight-800: #15213F;
-  --color-twilight-700: #1E2E54;
-  --color-twilight-600: #2C4070;
+  /* Deep indigo & midnight blue canvas */
+  --color-twilight-950: #050812;
+  --color-twilight-900: #070B18;
+  --color-twilight-850: #0C1329;
+  --color-twilight-800: #111C38;
+  --color-twilight-700: #1A294E;
+  --color-twilight-600: #283C6E;
 
+  /* Warm saffron & amber highlights */
   --color-amber-glow: #F59E0B;
   --color-gold-bright: #FBBF24;
   --color-gold-soft: #FDE68A;
+
+  /* Teal debugging accents */
+  --color-debug-teal: #14B8A6;
+  --color-debug-teal-bright: #2DD4BF;
+  --color-debug-teal-deep: #0F766E;
+
+  /* Ivory content panels for crisp readability */
+  --color-ivory-paper: #F8F5EE;
+  --color-ivory-muted: #EFEAE0;
+  --color-ivory-line: #D8D1C2;
+  --color-ivory-ink: #101828;
+  --color-ivory-slate: #475569;
+
   --color-ivory: #F4F6FB;
   --color-mist: #A7B6D4;
 }
@@ -25,6 +40,7 @@
     background-color: var(--color-twilight-900);
     color: var(--color-ivory);
     color-scheme: dark;
+    scroll-behavior: smooth;
   }
 
   h1,
@@ -37,55 +53,247 @@
   :focus-visible {
     outline: 2px solid var(--color-gold-bright);
     outline-offset: 3px;
-    border-radius: 4px;
+    border-radius: 6px;
   }
+}
+
+/* One confident accent gradient for editorial emphasis & primary hero actions */
+.afterhours-gradient {
+  background: linear-gradient(120deg, #f59e0b 0%, #fbbf24 52%, #2dd4bf 100%);
+}
+
+.afterhours-gradient-text {
+  background: linear-gradient(115deg, #fde68a 0%, #fbbf24 48%, #2dd4bf 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Soft glass surfaces with subtle borders and restrained blur */
+.glass-surface {
+  background: rgba(12, 19, 41, 0.78);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 20px 44px -26px rgba(0, 0, 0, 0.82);
+}
+
+/* Ivory daylight reading panels resting against the midnight canvas */
+.ivory-panel {
+  background-color: var(--color-ivory-paper);
+  color: var(--color-ivory-ink);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 22px 46px -22px rgba(2, 6, 23, 0.78);
 }
 
 .campus-card {
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.055),
-    0 14px 34px -20px rgba(0, 0, 0, 0.72);
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 18px 40px -22px rgba(0, 0, 0, 0.78);
 }
 
 .campus-card-amber {
   box-shadow:
-    inset 0 1px 0 rgba(253, 230, 138, 0.14),
-    0 16px 38px -22px rgba(245, 158, 11, 0.25);
+    inset 0 1px 0 rgba(253, 230, 138, 0.18),
+    0 18px 42px -22px rgba(245, 158, 11, 0.28);
 }
 
+/* Soft metallic finish for the custom typographic MITAOE crest */
+.metallic-crest {
+  background: linear-gradient(
+    145deg,
+    #25355f 0%,
+    #111c38 35%,
+    #1f2f58 60%,
+    #0c1329 100%
+  );
+  border: 1px solid rgba(253, 230, 138, 0.5);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.28),
+    inset 0 -2px 4px rgba(0, 0, 0, 0.55),
+    0 8px 20px -8px rgba(245, 158, 11, 0.35);
+}
+
+/* 3D tactile navigation tabs */
+.nav-tab-3d {
+  transform-style: preserve-3d;
+  background: linear-gradient(180deg, rgba(22, 34, 68, 0.85) 0%, rgba(12, 19, 41, 0.92) 100%);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 3px 0 rgba(5, 8, 18, 0.95),
+    0 6px 14px -8px rgba(0, 0, 0, 0.7);
+  transition:
+    transform 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 160ms ease,
+    background 160ms ease;
+}
+
+.nav-tab-3d:hover {
+  transform: perspective(600px) translateY(-2px) rotateX(6deg);
+  border-color: rgba(251, 191, 36, 0.42);
+  box-shadow:
+    inset 0 1px 0 rgba(253, 230, 138, 0.25),
+    0 5px 0 rgba(5, 8, 18, 0.95),
+    0 12px 22px -8px rgba(245, 158, 11, 0.25);
+}
+
+.nav-tab-3d:active {
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 1px 0 rgba(5, 8, 18, 0.95),
+    0 2px 6px -4px rgba(0, 0, 0, 0.7);
+}
+
+.nav-tab-3d-active {
+  transform: perspective(600px) translateY(-2px);
+  background: linear-gradient(180deg, rgba(245, 158, 11, 0.28) 0%, rgba(22, 34, 68, 0.96) 100%);
+  border: 1px solid rgba(251, 191, 36, 0.65);
+  box-shadow:
+    inset 0 1px 0 rgba(254, 243, 199, 0.52),
+    0 4px 0 rgba(120, 53, 15, 0.85),
+    0 0 22px -4px rgba(245, 158, 11, 0.42),
+    0 10px 22px -8px rgba(0, 0, 0, 0.8);
+}
+
+/* Shiny decoy gradient pills — unmistakably glossy and tempting */
 .shiny-fake-pill {
-  background: linear-gradient(115deg, #f59e0b 0%, #fde68a 38%, #fbbf24 58%, #d97706 100%);
+  background: linear-gradient(115deg, #f59e0b 0%, #fde68a 36%, #fbbf24 58%, #d97706 100%);
   background-size: 200% 200%;
   color: #111827;
-  box-shadow: 0 6px 22px -6px rgba(245, 158, 11, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.72);
-  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1), background-position 260ms ease;
+  box-shadow:
+    0 8px 24px -6px rgba(245, 158, 11, 0.58),
+    inset 0 1px 0 rgba(255, 255, 255, 0.82);
+  transition:
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-position 260ms ease;
 }
 
 .shiny-fake-pill:hover {
   background-position: 100% 50%;
   transform: translateY(-1px);
-  box-shadow: 0 10px 28px -6px rgba(251, 191, 36, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  box-shadow:
+    0 12px 30px -6px rgba(251, 191, 36, 0.7),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
 .shiny-fake-pill:active {
   transform: translateY(0) scale(0.98);
 }
 
-/* Subtle drifting twilight campus ambient glow (compositor-only) */
+/* Subtle drifting ambient campus glow (compositor-only) */
 @keyframes campusGlowDrift {
   0%,
   100% {
     transform: translate3d(0, 0, 0) scale(1);
-    opacity: 0.78;
+    opacity: 0.82;
   }
   50% {
-    transform: translate3d(0, 12px, 0) scale(1.04);
+    transform: translate3d(0, 14px, 0) scale(1.05);
     opacity: 1;
   }
 }
 
 .campus-ambient-glow {
   animation: campusGlowDrift 14s ease-in-out infinite;
+}
+
+/* Slow serene floating motion for the low-poly campus diorama */
+@keyframes dioramaFloat {
+  0%,
+  100% {
+    transform: translate3d(0, 0px, 0);
+  }
+  50% {
+    transform: translate3d(0, -10px, 0);
+  }
+}
+
+.diorama-float {
+  animation: dioramaFloat 7s ease-in-out infinite;
+}
+
+/* Faint animated perspective architectural grid */
+@keyframes gridDrift {
+  0% {
+    transform: perspective(650px) rotateX(62deg) translateY(0px);
+  }
+  100% {
+    transform: perspective(650px) rotateX(62deg) translateY(48px);
+  }
+}
+
+.campus-grid-floor {
+  background-image:
+    linear-gradient(to right, rgba(45, 212, 191, 0.12) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(251, 191, 36, 0.10) 1px, transparent 1px);
+  background-size: 48px 48px;
+  animation: gridDrift 8s linear infinite;
+}
+
+/* Delicate drifting particles */
+@keyframes particleFloat {
+  0% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.72;
+  }
+  82% {
+    opacity: 0.55;
+  }
+  100% {
+    transform: translate3d(10px, -68px, 0);
+    opacity: 0;
+  }
+}
+
+.campus-particle {
+  animation: particleFloat 9s ease-in-out infinite;
+}
+
+/* Subtle scroll cue bob */
+@keyframes scrollCueBob {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, 5px, 0);
+  }
+}
+
+.scroll-cue-bob {
+  animation: scrollCueBob 2.4s ease-in-out infinite;
+}
+
+/* Subtle animated compass wiggle */
+@keyframes compassSway {
+  0%,
+  100% {
+    transform: rotate(-18deg);
+  }
+  50% {
+    transform: rotate(24deg);
+  }
+}
+
+.compass-needle-sway {
+  animation: compassSway 4.8s ease-in-out infinite;
+}
+
+/* Soft radial mask so diorama blends organically into the midnight canvas */
+.diorama-mask {
+  -webkit-mask-image: radial-gradient(ellipse 76% 74% at 50% 50%, #000 58%, transparent 100%);
+  mask-image: radial-gradient(ellipse 76% 74% at 50% 50%, #000 58%, transparent 100%);
 }
 
 @media (prefers-reduced-motion: reduce) {

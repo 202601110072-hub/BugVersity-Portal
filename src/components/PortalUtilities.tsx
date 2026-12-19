@@ -1,6 +1,6 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Award, BookOpen, Flame, Search, X } from 'lucide-react';
+import { Award, BookOpen, FileSearch, Flame, Scale, Search, X } from 'lucide-react';
 import {
   REAL_BREADCRUMB_PATHS,
   WHIMSICAL_SEARCH_RESULTS,
@@ -9,6 +9,7 @@ import {
 } from '../data/portalData';
 import { usePortalStore } from '../store/usePortalStore';
 import type { ViewId } from '../types/portal';
+import { getDriftLabel, getRealityDriftLevel } from '../utils/registrarBrain';
 
 function formatTimestamp(date: Date): string {
   return date.toLocaleTimeString('en-GB', {
@@ -52,6 +53,41 @@ export function PortalUtilities() {
   const navigateDirect = usePortalStore((state) => state.navigateDirect);
   const addToast = usePortalStore((state) => state.addToast);
   const addXp = usePortalStore((state) => state.addXp);
+
+  const totalInteractions = usePortalStore((state) => state.totalInteractions);
+  const preemptiveMemo = usePortalStore((state) => state.preemptiveMemo);
+  const dismissPreemptiveMemo = usePortalStore((state) => state.dismissPreemptiveMemo);
+  const toggleRegistrar = usePortalStore((state) => state.toggleRegistrar);
+  const auditEverTriggered = usePortalStore((state) => state.auditEverTriggered);
+  const openAudit = usePortalStore((state) => state.openAudit);
+  const openDiagnostics = usePortalStore((state) => state.openDiagnostics);
+
+  const driftLevel = getRealityDriftLevel(totalInteractions);
+  const statusClicksRef = useRef<{ count: number; lastAt: number }>({
+    count: 0,
+    lastAt: 0,
+  });
+
+  const handleStatusClick = () => {
+    const now = Date.now();
+    if (now - statusClicksRef.current.lastAt < 1200) {
+      statusClicksRef.current.count += 1;
+    } else {
+      statusClicksRef.current.count = 1;
+    }
+    statusClicksRef.current.lastAt = now;
+
+    if (statusClicksRef.current.count >= 5) {
+      statusClicksRef.current.count = 0;
+      openDiagnostics();
+      return;
+    }
+
+    addToast(
+      'Status unchanged since boot. Timestamp keeps trying its best.',
+      'info',
+    );
+  };
 
   // 1. Breadcrumb shows wrong path, then quietly corrects itself after 2 seconds
   const [breadcrumbCorrected, setBreadcrumbCorrected] = useState(false);
@@ -188,7 +224,7 @@ export function PortalUtilities() {
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.16 }}
-                className="font-mono text-[11px] text-[#7D91B8]"
+                className="font-mono text-[11px] text-[#2DD4BF]"
               >
                 {LOADING_QUIPS[currentView]}
               </motion.span>
@@ -292,7 +328,7 @@ export function PortalUtilities() {
               <div className="col-span-2 rounded-lg border border-[#1E2E54] bg-[#0B1224] px-3 py-2 sm:col-span-1">
                 <span className="block text-[11px] text-[#9FB0CF]">Easter eggs</span>
                 <span className="font-mono text-sm font-semibold tabular-nums text-[#FBBF24]">
-                  {easterEggsFound.length}/3
+                  {easterEggsFound.length}/4
                 </span>
               </div>
             </div>
@@ -399,11 +435,11 @@ export function PortalUtilities() {
         )}
       </AnimatePresence>
 
-      {/* Row 2: Compact BugVersity XP Bar (pauses at 99%) + System Status Widget */}
-      <div className="campus-card flex flex-col gap-3 rounded-xl border border-[#1E2E54] bg-[#0E172E]/92 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-        {/* XP Bar + Bugversity Rank */}
+      {/* Row 2: Compact BugVersity XP Bar (pauses at 99%) + Registrar & System Status Widget */}
+      <div className="glass-surface flex flex-col gap-3 rounded-2xl px-4 py-3 lg:flex-row lg:items-center lg:justify-between">
+        {/* XP Bar + Bugversity Rank + Registrar + optional Audit */}
         <div className="flex flex-1 flex-wrap items-center gap-3">
-          <div className="flex items-center gap-2 text-xs font-medium text-[#E2E8F0]">
+          <div className="flex items-center gap-2 text-xs font-medium text-[#F4F6FB]">
             <span>{getBugversityRank(displayedXp)}</span>
             <span aria-hidden="true" className="text-[#4F6592]">
               ·
@@ -418,11 +454,11 @@ export function PortalUtilities() {
             aria-valuemin={0}
             aria-valuemax={100}
             aria-label="BugVersity XP progress"
-            className="h-2 w-36 overflow-hidden rounded-full bg-[#1E2E54] sm:w-44"
+            className="h-2 w-32 overflow-hidden rounded-full bg-white/10 sm:w-40"
           >
             <div
               style={{ width: `${displayedXp}%` }}
-              className="h-full rounded-full bg-[#F59E0B] transition-all duration-300"
+              className="afterhours-gradient h-full rounded-full transition-all duration-300"
             />
           </div>
           <button
@@ -439,20 +475,38 @@ export function PortalUtilities() {
                   : 'Open Bug Journal'}
             </span>
           </button>
+
+          <button
+            type="button"
+            onClick={toggleRegistrar}
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#CBD5E1] underline decoration-[#2C4070] underline-offset-4 transition-colors hover:text-[#FDE68A] hover:decoration-[#F59E0B] cursor-pointer"
+          >
+            <Scale className="h-3.5 w-3.5 text-[#FBBF24]" aria-hidden="true" />
+            <span>The Registrar</span>
+          </button>
+
+          {auditEverTriggered && (
+            <button
+              type="button"
+              onClick={openAudit}
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-[#FCA5A5] underline decoration-[#DC2626]/70 underline-offset-4 transition-colors hover:text-white cursor-pointer"
+            >
+              <FileSearch className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>View Audit</span>
+            </button>
+          )}
         </div>
 
-        {/* System Status: All systems confused + live updating timestamp */}
+        {/* System Status: All systems confused + live updating timestamp (5 quick clicks = Diagnostics Easter egg) */}
         <button
           type="button"
-          onClick={() =>
-            addToast(
-              'Status unchanged since boot. Timestamp keeps trying its best.',
-              'info',
-            )
-          }
+          onClick={handleStatusClick}
           className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-left text-xs text-[#A7B6D4] transition-colors hover:text-[#F4F6FB] cursor-pointer"
         >
-          <span>System status: All systems confused</span>
+          <span>
+            System status: All systems confused
+            {driftLevel >= 1 ? ` · ${getDriftLabel(driftLevel)}` : ''}
+          </span>
           <span aria-hidden="true" className="text-[#4F6592]">
             ·
           </span>
@@ -461,6 +515,37 @@ export function PortalUtilities() {
           </span>
         </button>
       </div>
+
+      {/* Pre-emptive Bureaucracy contextual memo bar */}
+      <AnimatePresence initial={false}>
+        {preemptiveMemo && (
+          <motion.div
+            key="preemptive-memo"
+            role="status"
+            aria-live="polite"
+            initial={{ opacity: 0, y: -4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+            className="flex items-start justify-between gap-3 rounded-lg border border-[#F59E0B]/30 bg-[#121D36]/90 px-4 py-2.5 text-xs"
+          >
+            <p className="text-[#E2E8F0]">
+              <span className="mr-2 font-mono font-semibold text-[#FBBF24]">
+                Office Memo:
+              </span>
+              {preemptiveMemo}
+            </p>
+            <button
+              type="button"
+              onClick={dismissPreemptiveMemo}
+              aria-label="Dismiss office memo"
+              className="shrink-0 rounded p-0.5 text-[#9FB0CF] transition-colors hover:bg-[#1E2E54] hover:text-white cursor-pointer"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

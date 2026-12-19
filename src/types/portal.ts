@@ -41,3 +41,6 @@ export interface SpecimenDef {
   name: string;
   hint: string;
 }
+
+export type RegistrarPersonality = 'formal' | 'suspicious' | 'hostile';
+
