@@ -14,6 +14,8 @@ export function BugJournalModal() {
   const closeBugJournal = usePortalStore((state) => state.closeBugJournal);
   const unlockedAchievements = usePortalStore((state) => state.unlockedAchievements);
   const foundSpecimens = usePortalStore((state) => state.foundSpecimens);
+  const easterEggsFound = usePortalStore((state) => state.easterEggsFound);
+  const openCertificateModal = usePortalStore((state) => state.openCertificateModal);
   const xpRaw = usePortalStore((state) => state.xpRaw);
   const bugJournalEverOpened = usePortalStore((state) => state.bugJournalEverOpened);
   const displayedXp = bugJournalEverOpened ? 100 : Math.min(99, xpRaw);
@@ -171,7 +173,22 @@ export function BugJournalModal() {
               </div>
             </div>
 
-            <div className="mt-6 flex justify-end border-t border-[#1E2E54] pt-4">
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#1E2E54] pt-4">
+              <div className="flex flex-wrap items-center gap-4 text-xs text-[#9FB0CF]">
+                <span className="font-mono tabular-nums">
+                  Easter eggs: {easterEggsFound.length}/3
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    closeBugJournal();
+                    openCertificateModal();
+                  }}
+                  className="font-medium text-[#FDE68A] underline decoration-[#F59E0B] underline-offset-4 transition-colors hover:text-white cursor-pointer"
+                >
+                  Open Survival Certificate
+                </button>
+              </div>
               <button
                 type="button"
                 onClick={closeBugJournal}

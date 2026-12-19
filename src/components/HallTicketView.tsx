@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { toPng } from 'html-to-image';
-import { CheckCircle2, Download, RefreshCw, RotateCcw, X } from 'lucide-react';
+import { Award, CheckCircle2, Download, RefreshCw, RotateCcw, X } from 'lucide-react';
 import {
   HALL_TICKET_BACK_RULES,
   MITAOE_CREDIT_LINE,
@@ -32,6 +32,7 @@ const PREP_STAGES = [
 export function HallTicketView() {
   const ticketFrontRef = useRef<HTMLDivElement | null>(null);
   const cancelBtnRef = useRef<HTMLButtonElement | null>(null);
+  const dodgeTimerRef = useRef<number | null>(null);
 
   const [isFlipped, setIsFlipped] = useState(false);
   const [prepOpen, setPrepOpen] = useState(false);
@@ -49,8 +50,17 @@ export function HallTicketView() {
   const unlockAchievement = usePortalStore((state) => state.unlockAchievement);
   const navigateDirect = usePortalStore((state) => state.navigateDirect);
   const openResetModal = usePortalStore((state) => state.openResetModal);
+  const openCertificateModal = usePortalStore((state) => state.openCertificateModal);
   const playCue = usePortalStore((state) => state.playCue);
   const addToast = usePortalStore((state) => state.addToast);
+
+  useEffect(() => {
+    return () => {
+      if (dodgeTimerRef.current !== null) {
+        window.clearTimeout(dodgeTimerRef.current);
+      }
+    };
+  }, []);
 
   const displayName = studentName.trim() || SAMPLE_STUDENT.defaultGreetingName;
   const clickWord = confusionCount === 1 ? 'click' : 'clicks';
@@ -99,8 +109,12 @@ export function HallTicketView() {
 
     setDodgeActive(true);
     markDownloadButtonDodged();
-    window.setTimeout(() => {
+    if (dodgeTimerRef.current !== null) {
+      window.clearTimeout(dodgeTimerRef.current);
+    }
+    dodgeTimerRef.current = window.setTimeout(() => {
       setDodgeActive(false);
+      dodgeTimerRef.current = null;
     }, 650);
   };
 
@@ -133,10 +147,10 @@ export function HallTicketView() {
     playCue('download');
     setIsDownloading(true);
     try {
-      // Ensure the front face is visible before taking the PNG snapshot
+      // Ensure the front face finishes its 500ms flip transition before taking the PNG snapshot
       if (isFlipped) {
         setIsFlipped(false);
-        await new Promise((resolve) => window.setTimeout(resolve, 420));
+        await new Promise((resolve) => window.setTimeout(resolve, 560));
       }
 
       const dataUrl = await toPng(ticketFrontRef.current, {
@@ -193,9 +207,19 @@ export function HallTicketView() {
             confused {clickWord}
           </h1>
           <p className="max-w-2xl text-sm text-[#CBD5E1]">
-            Your PNG hall ticket has been saved with a diagonal SAMPLE watermark. Want another
-            run at the portal? Reset everything below.
+            Your PNG hall ticket has been saved with a diagonal SAMPLE watermark. Grab your
+            survival certificate or reset for another run below.
           </p>
+          <div className="pt-1">
+            <button
+              type="button"
+              onClick={openCertificateModal}
+              className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-[#FBBF24]/55 bg-[#101A32] px-4 py-2 text-xs font-semibold text-[#FDE68A] transition-colors hover:border-[#FBBF24] hover:text-white cursor-pointer"
+            >
+              <Award className="h-4 w-4 text-[#FBBF24]" aria-hidden="true" />
+              <span>Preview Survival Certificate</span>
+            </button>
+          </div>
         </div>
       ) : (
         <div className="space-y-2">
@@ -422,6 +446,15 @@ export function HallTicketView() {
           >
             <RotateCcw className="h-4 w-4" aria-hidden="true" />
             <span>Reset Portal</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={openCertificateModal}
+            className="inline-flex min-h-[46px] items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-[#2C4070] bg-[#101A32] px-4 py-2.5 text-sm font-medium text-[#FDE68A] transition-colors hover:border-[#FBBF24]/60 hover:text-white cursor-pointer"
+          >
+            <Award className="h-4 w-4 text-[#FBBF24]" aria-hidden="true" />
+            <span>Certificate</span>
           </button>
         </div>
 

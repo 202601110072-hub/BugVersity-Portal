@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { BookOpen, Search, X } from 'lucide-react';
+import { Award, BookOpen, Flame, Search, X } from 'lucide-react';
 import {
   REAL_BREADCRUMB_PATHS,
   WHIMSICAL_SEARCH_RESULTS,
@@ -8,6 +8,7 @@ import {
   getBugversityRank,
 } from '../data/portalData';
 import { usePortalStore } from '../store/usePortalStore';
+import type { ViewId } from '../types/portal';
 
 function formatTimestamp(date: Date): string {
   return date.toLocaleTimeString('en-GB', {
@@ -18,24 +19,58 @@ function formatTimestamp(date: Date): string {
   });
 }
 
+const LOADING_QUIPS: Record<ViewId, string> = {
+  home: 'Waking the confident pigeon near Alandi gate...',
+  timetable: 'Re-checking which Tuesday this is...',
+  notices: 'Sorting five notices backwards for authenticity...',
+  hallticket: 'Verifying Block C, Room 000 exists...',
+};
+
+function getRagebaitLabel(count: number): { label: string; percent: number } {
+  const percent = Math.min(100, count * 9);
+  if (count >= 12) return { label: 'Alandi Gate Legend', percent };
+  if (count >= 7) return { label: 'Thoroughly Tricked', percent };
+  if (count >= 3) return { label: 'Mildly Annoyed', percent };
+  return { label: 'Suspiciously Calm', percent };
+}
+
 export function PortalUtilities() {
   const currentView = usePortalStore((state) => state.currentView);
   const xpRaw = usePortalStore((state) => state.xpRaw);
   const bugJournalEverOpened = usePortalStore((state) => state.bugJournalEverOpened);
+  const ragebaitOpen = usePortalStore((state) => state.ragebaitOpen);
+  const confusionCount = usePortalStore((state) => state.confusionCount);
+  const fakeClicks = usePortalStore((state) => state.fakeClicks);
+  const offsetNavs = usePortalStore((state) => state.offsetNavs);
+  const arrowClicks = usePortalStore((state) => state.arrowClicks);
+  const dodgeCount = usePortalStore((state) => state.dodgeCount);
+  const easterEggsFound = usePortalStore((state) => state.easterEggsFound);
   const openBugJournal = usePortalStore((state) => state.openBugJournal);
+  const openCertificateModal = usePortalStore((state) => state.openCertificateModal);
+  const toggleRagebaitPanel = usePortalStore((state) => state.toggleRagebaitPanel);
+  const triggerEasterEgg = usePortalStore((state) => state.triggerEasterEgg);
   const navigateDirect = usePortalStore((state) => state.navigateDirect);
   const addToast = usePortalStore((state) => state.addToast);
   const addXp = usePortalStore((state) => state.addXp);
 
   // 1. Breadcrumb shows wrong path, then quietly corrects itself after 2 seconds
   const [breadcrumbCorrected, setBreadcrumbCorrected] = useState(false);
+  // Subtle humorous non-blocking loading caption on view switches
+  const [loadingQuipVisible, setLoadingQuipVisible] = useState(false);
 
   useEffect(() => {
     setBreadcrumbCorrected(false);
-    const timer = window.setTimeout(() => {
+    setLoadingQuipVisible(true);
+    const breadcrumbTimer = window.setTimeout(() => {
       setBreadcrumbCorrected(true);
     }, 2000);
-    return () => window.clearTimeout(timer);
+    const quipTimer = window.setTimeout(() => {
+      setLoadingQuipVisible(false);
+    }, 480);
+    return () => {
+      window.clearTimeout(breadcrumbTimer);
+      window.clearTimeout(quipTimer);
+    };
   }, [currentView]);
 
   const activeBreadcrumb = breadcrumbCorrected
@@ -52,17 +87,31 @@ export function PortalUtilities() {
     return () => window.clearInterval(interval);
   }, []);
 
-  // 2. Site search with whimsical wrong results + plain real link to Hall Ticket
+  // 2. Site search with whimsical wrong results + plain real link to Hall Ticket + Easter egg #2
   const [query, setQuery] = useState('');
   const [submittedQuery, setSubmittedQuery] = useState<string | null>(null);
 
   const displayedXp = bugJournalEverOpened ? 100 : Math.min(99, xpRaw);
+  const ragebaitMeta = getRagebaitLabel(confusionCount);
+  const isSecretQuery = Boolean(
+    submittedQuery && /mitaoe|bug_?03|pigeon/i.test(submittedQuery),
+  );
 
   const handleSearchSubmit = (event: FormEvent) => {
     event.preventDefault();
     const cleaned = query.trim() || 'anything';
     setSubmittedQuery(cleaned);
     addXp(5);
+
+    if (/mitaoe|bug_?03|pigeon/i.test(cleaned)) {
+      triggerEasterEgg(
+        'search_secret',
+        'Easter egg found! Secret MITAOE BUG_03 search archive unlocked.',
+        true,
+      );
+      return;
+    }
+
     addToast(`Searched "${cleaned}" — found zero useful things.`, 'info');
   };
 
@@ -92,44 +141,60 @@ export function PortalUtilities() {
 
   return (
     <div className="mb-8 space-y-4">
-      {/* Row 1: Breadcrumb + Site Search */}
+      {/* Row 1: Breadcrumb + subtle humorous loader + Site Search */}
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <nav aria-label="Breadcrumb" className="min-h-[24px] text-xs text-[#A7B6D4]">
-          <ol className="flex flex-wrap items-center gap-1.5">
-            {activeBreadcrumb.map((segment, index) => {
-              const isLast = index === activeBreadcrumb.length - 1;
-              return (
-                <li key={`${segment}-${index}`} className="flex items-center gap-1.5">
-                  {index > 0 && (
-                    <span aria-hidden="true" className="text-[#4F6592]">
-                      /
-                    </span>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (index === 0) {
-                        navigateDirect('home', 'Returned home via breadcrumb.');
-                      } else if (!breadcrumbCorrected) {
-                        setBreadcrumbCorrected(true);
-                        addToast('Breadcrumb corrected itself ahead of schedule.', 'info');
-                      } else {
-                        addToast(`You are viewing ${segment}.`, 'info');
-                      }
-                    }}
-                    className={`transition-colors cursor-pointer ${
-                      isLast
-                        ? 'font-medium text-[#FDE68A]'
-                        : 'hover:text-[#F4F6FB]'
-                    }`}
-                  >
-                    {segment}
-                  </button>
-                </li>
-              );
-            })}
-          </ol>
-        </nav>
+        <div className="flex flex-wrap items-center gap-3">
+          <nav aria-label="Breadcrumb" className="min-h-[24px] text-xs text-[#A7B6D4]">
+            <ol className="flex flex-wrap items-center gap-1.5">
+              {activeBreadcrumb.map((segment, index) => {
+                const isLast = index === activeBreadcrumb.length - 1;
+                return (
+                  <li key={`${segment}-${index}`} className="flex items-center gap-1.5">
+                    {index > 0 && (
+                      <span aria-hidden="true" className="text-[#4F6592]">
+                        /
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (index === 0) {
+                          navigateDirect('home', 'Returned home via breadcrumb.');
+                        } else if (!breadcrumbCorrected) {
+                          setBreadcrumbCorrected(true);
+                          addToast('Breadcrumb corrected itself ahead of schedule.', 'info');
+                        } else {
+                          addToast(`You are viewing ${segment}.`, 'info');
+                        }
+                      }}
+                      className={`transition-colors cursor-pointer ${
+                        isLast
+                          ? 'font-medium text-[#FDE68A]'
+                          : 'hover:text-[#F4F6FB]'
+                      }`}
+                    >
+                      {segment}
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          </nav>
+
+          <AnimatePresence>
+            {loadingQuipVisible && (
+              <motion.span
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.16 }}
+                className="font-mono text-[11px] text-[#7D91B8]"
+              >
+                {LOADING_QUIPS[currentView]}
+              </motion.span>
+            )}
+          </AnimatePresence>
+        </div>
 
         {/* Site Search Form */}
         <form
@@ -160,6 +225,95 @@ export function PortalUtilities() {
         </form>
       </div>
 
+      {/* Expandable Interactive Ragebait Meter Breakdown Panel */}
+      <AnimatePresence initial={false}>
+        {ragebaitOpen && (
+          <motion.div
+            key="ragebait-meter-panel"
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+            className="campus-card-amber rounded-xl border border-[#F59E0B]/40 bg-[#101A32] p-4 sm:p-5"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <Flame className="h-4 w-4 text-[#FBBF24]" aria-hidden="true" />
+                <span className="font-display text-base font-bold text-[#F4F6FB]">
+                  Ragebait Meter
+                </span>
+                <span className="text-xs font-medium text-[#FDE68A]">
+                  · {ragebaitMeta.label}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={toggleRagebaitPanel}
+                aria-label="Close Ragebait Meter"
+                className="rounded p-1 text-[#9FB0CF] transition-colors hover:bg-[#1E2E54] hover:text-white cursor-pointer"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-[#1E2E54]">
+              <motion.div
+                animate={{ width: `${Math.max(4, ragebaitMeta.percent)}%` }}
+                transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+                className="h-full rounded-full bg-[#F59E0B]"
+              />
+            </div>
+
+            <div className="mt-4 grid grid-cols-2 gap-2.5 text-xs sm:grid-cols-5">
+              <div className="rounded-lg border border-[#1E2E54] bg-[#0B1224] px-3 py-2">
+                <span className="block text-[11px] text-[#9FB0CF]">Fake pills</span>
+                <span className="font-mono text-sm font-semibold tabular-nums text-[#FBBF24]">
+                  {fakeClicks}
+                </span>
+              </div>
+              <div className="rounded-lg border border-[#1E2E54] bg-[#0B1224] px-3 py-2">
+                <span className="block text-[11px] text-[#9FB0CF]">Offset hops</span>
+                <span className="font-mono text-sm font-semibold tabular-nums text-[#FDE68A]">
+                  {offsetNavs}
+                </span>
+              </div>
+              <div className="rounded-lg border border-[#1E2E54] bg-[#0B1224] px-3 py-2">
+                <span className="block text-[11px] text-[#9FB0CF]">Swapped arrows</span>
+                <span className="font-mono text-sm font-semibold tabular-nums text-[#F4F6FB]">
+                  {arrowClicks}
+                </span>
+              </div>
+              <div className="rounded-lg border border-[#1E2E54] bg-[#0B1224] px-3 py-2">
+                <span className="block text-[11px] text-[#9FB0CF]">Button dodges</span>
+                <span className="font-mono text-sm font-semibold tabular-nums text-[#F4F6FB]">
+                  {dodgeCount}
+                </span>
+              </div>
+              <div className="col-span-2 rounded-lg border border-[#1E2E54] bg-[#0B1224] px-3 py-2 sm:col-span-1">
+                <span className="block text-[11px] text-[#9FB0CF]">Easter eggs</span>
+                <span className="font-mono text-sm font-semibold tabular-nums text-[#FBBF24]">
+                  {easterEggsFound.length}/3
+                </span>
+              </div>
+            </div>
+
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#1E2E54] pt-3 text-xs">
+              <span className="text-[#9FB0CF]">
+                Every trap survived counts toward your survival badge.
+              </span>
+              <button
+                type="button"
+                onClick={openCertificateModal}
+                className="inline-flex items-center gap-1.5 font-medium text-[#FDE68A] underline decoration-[#F59E0B] underline-offset-4 transition-colors hover:text-white cursor-pointer"
+              >
+                <Award className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Survival Certificate</span>
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Expandable Whimsical Wrong Search Results + Plain Real Hall Ticket Link */}
       <AnimatePresence initial={false}>
         {submittedQuery && (
@@ -169,12 +323,14 @@ export function PortalUtilities() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-            className="rounded-xl border border-[#2C4070] bg-[#101A32] p-4 sm:p-5"
+            className="campus-card rounded-xl border border-[#2C4070] bg-[#101A32] p-4 sm:p-5"
           >
             <div className="flex items-start justify-between gap-4">
               <div>
                 <p className="text-xs font-medium text-[#FBBF24]">
-                  Results for &ldquo;{submittedQuery}&rdquo; (mostly unhelpful)
+                  {isSecretQuery
+                    ? `Secret archive unlocked for "${submittedQuery}"`
+                    : `Results for "${submittedQuery}" (mostly unhelpful)`}
                 </p>
               </div>
               <button
@@ -186,6 +342,24 @@ export function PortalUtilities() {
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
+
+            {isSecretQuery && (
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#F59E0B]/45 bg-[#15213F] px-4 py-3 text-xs">
+                <span className="font-medium text-[#FEF3C7]">
+                  You found the hidden MITAOE BUG_03 search Easter egg!
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    closeSearch();
+                    openCertificateModal();
+                  }}
+                  className="font-medium text-[#FBBF24] underline decoration-[#F59E0B] underline-offset-4 hover:text-white cursor-pointer"
+                >
+                  Open Survival Certificate
+                </button>
+              </div>
+            )}
 
             <ul className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
               {results.map((item) => (
@@ -226,7 +400,7 @@ export function PortalUtilities() {
       </AnimatePresence>
 
       {/* Row 2: Compact BugVersity XP Bar (pauses at 99%) + System Status Widget */}
-      <div className="flex flex-col gap-3 rounded-xl border border-[#1E2E54] bg-[#0E172E]/90 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="campus-card flex flex-col gap-3 rounded-xl border border-[#1E2E54] bg-[#0E172E]/92 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
         {/* XP Bar + Bugversity Rank */}
         <div className="flex flex-1 flex-wrap items-center gap-3">
           <div className="flex items-center gap-2 text-xs font-medium text-[#E2E8F0]">

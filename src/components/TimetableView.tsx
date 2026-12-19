@@ -72,7 +72,7 @@ export function TimetableView() {
       </div>
 
       {/* Responsive weekly grid */}
-      <div className="overflow-hidden rounded-2xl border border-[#1E2E54] bg-[#101A32]">
+      <div className="campus-card overflow-hidden rounded-2xl border border-[#1E2E54] bg-[#101A32]">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[780px] border-collapse text-left">
             <thead>

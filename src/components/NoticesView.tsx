@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { SAMPLE_NOTICES } from '../data/portalData';
 import { usePortalStore } from '../store/usePortalStore';
@@ -20,6 +20,7 @@ export function NoticesView() {
   const incrementConfusion = usePortalStore((state) => state.incrementConfusion);
   const collectSpecimen = usePortalStore((state) => state.collectSpecimen);
   const unlockAchievement = usePortalStore((state) => state.unlockAchievement);
+  const recordArrowClick = usePortalStore((state) => state.recordArrowClick);
   const playCue = usePortalStore((state) => state.playCue);
   const addToast = usePortalStore((state) => state.addToast);
 
@@ -31,8 +32,9 @@ export function NoticesView() {
   // Both labels place the arrow on the LEFT side to reward careful reading.
   const handleAdvanceLeftArrow = () => {
     playCue('arrow');
-    collectSpecimen('swapped_arrow');
-    unlockAchievement('compass_rebel');
+    recordArrowClick();
+    collectSpecimen('swapped_arrow', true);
+    unlockAchievement('compass_rebel', true);
 
     if (safePage >= TOTAL_PAGES - 1) {
       incrementConfusion(1);
@@ -46,8 +48,9 @@ export function NoticesView() {
 
   const handleGoBackRightArrow = () => {
     playCue('arrow');
-    collectSpecimen('swapped_arrow');
-    unlockAchievement('compass_rebel');
+    recordArrowClick();
+    collectSpecimen('swapped_arrow', true);
+    unlockAchievement('compass_rebel', true);
 
     if (safePage <= 0) {
       incrementConfusion(1);
@@ -74,6 +77,15 @@ export function NoticesView() {
     setShowTicketConfirm(false);
     navigateDirect('hallticket', 'Opened Hall Ticket from Notice 1.');
   };
+
+  useEffect(() => {
+    if (!showTicketConfirm) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setShowTicketConfirm(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [showTicketConfirm]);
 
   return (
     <motion.section
@@ -172,8 +184,8 @@ export function NoticesView() {
                 role={!isNoticeOne ? 'button' : undefined}
                 className={`rounded-2xl border p-6 transition-colors sm:p-7 ${
                   isNoticeOne
-                    ? 'border-[#F59E0B]/50 bg-[#14203C]'
-                    : 'border-[#1E2E54] bg-[#101A32] hover:border-[#2C4070] hover:bg-[#131F3A] cursor-pointer'
+                    ? 'campus-card-amber border-[#F59E0B]/50 bg-[#14203C]'
+                    : 'campus-card border-[#1E2E54] bg-[#101A32] hover:border-[#2C4070] hover:bg-[#131F3A] cursor-pointer'
                 }`}
               >
                 <div className="flex flex-wrap items-center gap-2 text-xs text-[#9FB0CF]">

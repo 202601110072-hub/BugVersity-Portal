@@ -32,6 +32,13 @@ interface PortalState {
   bugJournalOpen: boolean;
   bugJournalEverOpened: boolean;
   resetModalOpen: boolean;
+  certificateModalOpen: boolean;
+  ragebaitOpen: boolean;
+  fakeClicks: number;
+  offsetNavs: number;
+  arrowClicks: number;
+  dodgeCount: number;
+  easterEggsFound: string[];
   confettiKey: number;
   xpRaw: number;
   soundEnabled: boolean;
@@ -63,10 +70,15 @@ interface PortalState {
   closeBugJournal: () => void;
   openResetModal: () => void;
   closeResetModal: () => void;
+  openCertificateModal: () => void;
+  closeCertificateModal: () => void;
+  toggleRagebaitPanel: () => void;
+  recordArrowClick: () => void;
+  triggerEasterEgg: (eggId: string, toastMessage: string, withConfetti?: boolean) => void;
   clearConfetti: () => void;
   addXp: (amount: number) => void;
-  unlockAchievement: (id: AchievementId) => void;
-  collectSpecimen: (id: SpecimenId) => void;
+  unlockAchievement: (id: AchievementId, silent?: boolean) => void;
+  collectSpecimen: (id: SpecimenId, silent?: boolean) => void;
   addToast: (message: string, kind?: ToastItem['kind']) => void;
   dismissToast: (id: string) => void;
   incrementConfusion: (amount?: number) => void;
@@ -99,6 +111,13 @@ export const usePortalStore = create<PortalState>((set, get) => ({
   bugJournalOpen: false,
   bugJournalEverOpened: false,
   resetModalOpen: false,
+  certificateModalOpen: false,
+  ragebaitOpen: false,
+  fakeClicks: 0,
+  offsetNavs: 0,
+  arrowClicks: 0,
+  dodgeCount: 0,
+  easterEggsFound: [],
   confettiKey: 0,
   xpRaw: 25,
   soundEnabled: false, // STRICTLY OFF BY DEFAULT
@@ -161,6 +180,7 @@ export const usePortalStore = create<PortalState>((set, get) => ({
     playSound('nope', get().soundEnabled);
     set((state) => ({
       downloadButtonDodged: true,
+      dodgeCount: state.dodgeCount + 1,
       confusionCount: state.confusionCount + 1,
       xpRaw: state.bugJournalEverOpened ? 100 : Math.min(99, state.xpRaw + 8),
     }));
@@ -183,6 +203,34 @@ export const usePortalStore = create<PortalState>((set, get) => ({
 
   closeResetModal: () => set({ resetModalOpen: false }),
 
+  openCertificateModal: () => {
+    playSound('modal', get().soundEnabled);
+    set({ certificateModalOpen: true });
+  },
+
+  closeCertificateModal: () => set({ certificateModalOpen: false }),
+
+  toggleRagebaitPanel: () => {
+    playSound('tab', get().soundEnabled);
+    set((state) => ({ ragebaitOpen: !state.ragebaitOpen }));
+  },
+
+  recordArrowClick: () =>
+    set((state) => ({ arrowClicks: state.arrowClicks + 1 })),
+
+  triggerEasterEgg: (eggId, toastMessage, withConfetti = false) => {
+    const alreadyFound = get().easterEggsFound.includes(eggId);
+    playSound('bell', get().soundEnabled);
+    set((state) => ({
+      easterEggsFound: alreadyFound
+        ? state.easterEggsFound
+        : [...state.easterEggsFound, eggId],
+      confettiKey: withConfetti ? state.confettiKey + 1 : state.confettiKey,
+      xpRaw: state.bugJournalEverOpened ? 100 : Math.min(99, state.xpRaw + (alreadyFound ? 0 : 12)),
+    }));
+    get().addToast(toastMessage, 'achievement');
+  },
+
   clearConfetti: () => set({ confettiKey: 0 }),
 
   addXp: (amount) =>
@@ -192,7 +240,7 @@ export const usePortalStore = create<PortalState>((set, get) => ({
         : Math.min(99, state.xpRaw + amount),
     })),
 
-  unlockAchievement: (id) => {
+  unlockAchievement: (id, silent = false) => {
     const { unlockedAchievements, addToast, soundEnabled } = get();
     if (unlockedAchievements.includes(id)) return;
     const def = ACHIEVEMENTS.find((item) => item.id === id);
@@ -202,24 +250,28 @@ export const usePortalStore = create<PortalState>((set, get) => ({
       unlockedAchievements: [...state.unlockedAchievements, id],
       xpRaw: state.bugJournalEverOpened ? 100 : Math.min(99, state.xpRaw + 12),
     }));
-    if (id === 'certified_bug_watcher') {
-      playSound('bell', soundEnabled);
-    } else {
-      playSound('discovery', soundEnabled);
+    if (!silent) {
+      if (id === 'certified_bug_watcher') {
+        playSound('bell', soundEnabled);
+      } else {
+        playSound('discovery', soundEnabled);
+      }
     }
     addToast(`Achievement unlocked: ${def.title}`, 'achievement');
   },
 
-  collectSpecimen: (id) => {
+  collectSpecimen: (id, silent = false) => {
     const { foundSpecimens, soundEnabled } = get();
     if (foundSpecimens.includes(id)) return;
     set((state) => ({
       foundSpecimens: [...state.foundSpecimens, id],
       xpRaw: state.bugJournalEverOpened ? 100 : Math.min(99, state.xpRaw + 15),
     }));
-    playSound('discovery', soundEnabled);
+    if (!silent) {
+      playSound('discovery', soundEnabled);
+    }
     if (id === 'shy_specimen') {
-      get().unlockAchievement('calm_keyboard_hunter');
+      get().unlockAchievement('calm_keyboard_hunter', silent);
     }
   },
 
@@ -260,11 +312,13 @@ export const usePortalStore = create<PortalState>((set, get) => ({
       lastNonHomeView: currentView !== 'home' ? currentView : state.lastNonHomeView,
       lastClickedTab: tabLabel,
       currentView: target,
+      offsetNavs: state.offsetNavs + 1,
       confusionCount: state.confusionCount + 1,
       xpRaw: state.bugJournalEverOpened ? 100 : Math.min(99, state.xpRaw + 10),
     }));
 
-    get().collectSpecimen('offset_tab');
+    // silent: true so the woody tab sound isn't cut off immediately
+    get().collectSpecimen('offset_tab', true);
     addToast(
       `Clicked "${VIEW_LABELS[tabLabel]}" — opened ${VIEW_LABELS[target]}.`,
       'nav',
@@ -302,11 +356,13 @@ export const usePortalStore = create<PortalState>((set, get) => ({
       lastNonHomeView: currentView !== 'home' ? currentView : state.lastNonHomeView,
       lastClickedTab: null,
       currentView: target,
+      offsetNavs: state.offsetNavs + 1,
       confusionCount: state.confusionCount + 1,
       xpRaw: state.bugJournalEverOpened ? 100 : Math.min(99, state.xpRaw + 6),
     }));
 
-    get().collectSpecimen('offset_tab');
+    // silent: true so the tiny bicycle horn finishes cleanly
+    get().collectSpecimen('offset_tab', true);
     addToast(`Back stepped forward to ${VIEW_LABELS[target]}.`, 'nav');
   },
 
@@ -344,14 +400,16 @@ export const usePortalStore = create<PortalState>((set, get) => ({
 
     playSound('fake', soundEnabled);
     set((state) => ({
+      fakeClicks: state.fakeClicks + 1,
       confusionCount: state.confusionCount + 1,
       fakeLineIndex: state.fakeLineIndex + 1,
       xpRaw: state.bugJournalEverOpened ? 100 : Math.min(99, state.xpRaw + 12),
     }));
 
     addToast(label ? `${line} (${label})` : line, 'fake');
-    get().collectSpecimen('shiny_pill');
-    get().unlockAchievement('gloss_enthusiast');
+    // silent: true so the coin-jingle-into-deflating-balloon finishes cleanly!
+    get().collectSpecimen('shiny_pill', true);
+    get().unlockAchievement('gloss_enthusiast', true);
   },
 
   resetPortal: (withConfetti = false) => {
@@ -373,6 +431,13 @@ export const usePortalStore = create<PortalState>((set, get) => ({
       bugJournalOpen: false,
       bugJournalEverOpened: false,
       resetModalOpen: false,
+      certificateModalOpen: false,
+      ragebaitOpen: false,
+      fakeClicks: 0,
+      offsetNavs: 0,
+      arrowClicks: 0,
+      dodgeCount: 0,
+      easterEggsFound: [],
       confettiKey: withConfetti ? state.confettiKey + 1 : 0,
       xpRaw: 25,
       unlockedAchievements: [],

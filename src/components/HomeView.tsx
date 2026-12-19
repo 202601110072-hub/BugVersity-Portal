@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { NOTICE_OF_THE_DAY, SAMPLE_STUDENT } from '../data/portalData';
 import { usePortalStore } from '../store/usePortalStore';
@@ -25,6 +25,15 @@ export function HomeView() {
     navigateDirect('notices', 'Opened Notices via direct link.');
   };
 
+  useEffect(() => {
+    if (!showNoticesConfirm) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setShowNoticesConfirm(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [showNoticesConfirm]);
+
   return (
     <motion.section
       key="home-view"
@@ -35,7 +44,7 @@ export function HomeView() {
       className="space-y-8"
     >
       {/* Decorative Twilight Campus Silhouette Hero */}
-      <div className="relative overflow-hidden rounded-2xl border border-[#1E2E54] bg-[#0E172E]">
+      <div className="campus-card relative overflow-hidden rounded-2xl border border-[#1E2E54] bg-[#0E172E]">
         {!imageError ? (
           <img
             src={HERO_IMAGE_URL}
@@ -89,7 +98,7 @@ export function HomeView() {
       {/* Main Two-Column Content Grid */}
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-stretch">
         {/* Left: Personalization, Inline "Are you sure?", & Skip to Hall Ticket Reveal */}
-        <div className="flex flex-col justify-between gap-7 rounded-2xl border border-[#1E2E54] bg-[#101A32] p-6 sm:p-8 lg:col-span-7">
+        <div className="campus-card flex flex-col justify-between gap-7 rounded-2xl border border-[#1E2E54] bg-[#101A32] p-6 sm:p-8 lg:col-span-7">
           <div className="space-y-6">
             <div className="space-y-1.5">
               <h2 className="font-display text-2xl font-semibold text-[#F4F6FB]">
@@ -217,7 +226,7 @@ export function HomeView() {
         </div>
 
         {/* Right: Decorative Notice of the Day */}
-        <aside className="flex flex-col justify-between gap-6 rounded-2xl border border-[#F59E0B]/30 bg-[#121D36] p-6 sm:p-8 lg:col-span-5">
+        <aside className="campus-card-amber flex flex-col justify-between gap-6 rounded-2xl border border-[#F59E0B]/30 bg-[#121D36] p-6 sm:p-8 lg:col-span-5">
           <div className="space-y-4">
             <p className="text-xs font-medium tracking-wide text-[#FBBF24]">
               {NOTICE_OF_THE_DAY.label} · Campus Circular

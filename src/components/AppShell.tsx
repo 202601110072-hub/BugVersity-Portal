@@ -1,7 +1,7 @@
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowLeft, Home, Menu, Volume2, VolumeX, X } from 'lucide-react';
-import { MITAOE_CREDIT_LINE, VIEW_LABELS, VIEW_ORDER } from '../data/portalData';
+import { VIEW_LABELS, VIEW_ORDER } from '../data/portalData';
 import { usePortalStore } from '../store/usePortalStore';
 import { BugJournalModal } from './BugJournalModal';
 import { ConfettiBurst } from './ConfettiBurst';
@@ -9,6 +9,7 @@ import { HelpDeskWidget } from './HelpDeskWidget';
 import { MitaoeCrest } from './MitaoeCrest';
 import { PortalUtilities } from './PortalUtilities';
 import { ResetConfirmModal } from './ResetConfirmModal';
+import { SurvivalCertificateModal } from './SurvivalCertificateModal';
 import { ToastStack } from './ToastStack';
 
 interface AppShellProps {
@@ -17,12 +18,19 @@ interface AppShellProps {
 
 export function AppShell({ children }: AppShellProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const crestClicksRef = useRef<{ count: number; lastAt: number }>({
+    count: 0,
+    lastAt: 0,
+  });
 
   const currentView = usePortalStore((state) => state.currentView);
   const previousView = usePortalStore((state) => state.previousView);
   const confusionCount = usePortalStore((state) => state.confusionCount);
+  const ragebaitOpen = usePortalStore((state) => state.ragebaitOpen);
   const soundEnabled = usePortalStore((state) => state.soundEnabled);
   const toggleSound = usePortalStore((state) => state.toggleSound);
+  const toggleRagebaitPanel = usePortalStore((state) => state.toggleRagebaitPanel);
+  const triggerEasterEgg = usePortalStore((state) => state.triggerEasterEgg);
   const navigateByOffsetTab = usePortalStore((state) => state.navigateByOffsetTab);
   const navigateDirect = usePortalStore((state) => state.navigateDirect);
   const floatingBack = usePortalStore((state) => state.floatingBack);
@@ -33,26 +41,56 @@ export function AppShell({ children }: AppShellProps) {
     setMobileMenuOpen(false);
   };
 
+  // Easter Egg #1: triple-clicking the typographic crest unlocks the secret pigeon perch
+  const handleCrestWordmarkClick = () => {
+    const now = Date.now();
+    if (now - crestClicksRef.current.lastAt < 900) {
+      crestClicksRef.current.count += 1;
+    } else {
+      crestClicksRef.current.count = 1;
+    }
+    crestClicksRef.current.lastAt = now;
+
+    if (crestClicksRef.current.count >= 3) {
+      crestClicksRef.current.count = 0;
+      triggerEasterEgg(
+        'crest_pigeon',
+        'Easter egg found! Secret pigeon perch near the Alandi gate salutes you.',
+        true,
+      );
+      return;
+    }
+
+    navigateDirect('home', 'Returned home via wordmark.');
+  };
+
   return (
     <div className="flex min-h-screen flex-col bg-[#0B1224] text-[#F4F6FB]">
-      {/* Subtle twilight radial atmosphere */}
+      {/* Subtle layered twilight campus ambient depth (compositor-only) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_75%_45%_at_50%_-10%,rgba(245,158,11,0.12),transparent_65%)]"
+        className="campus-ambient-glow pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_75%_45%_at_50%_-8%,rgba(245,158,11,0.14),transparent_62%),radial-gradient(ellipse_48%_36%_at_88%_92%,rgba(59,130,246,0.08),transparent_70%)]"
+      />
+
+      {/* Subtle architectural dot grid for quiet campus depth */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 opacity-[0.045] [background-image:radial-gradient(#FDE68A_0.75px,transparent_0.75px)] [background-size:28px_28px]"
       />
 
       {/* Top Navigation Bar */}
-      <header className="sticky top-0 z-40 border-b border-[#1E2E54]/80 bg-[#0B1224]/92 backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b border-[#1E2E54]/85 bg-[#0B1224]/92 backdrop-blur-md">
         {/* Quiet institutional line */}
-        <div className="border-b border-[#1E2E54]/60 bg-[#080E1D]/90 px-4 py-1 text-center text-[11px] font-medium text-[#A7B6D4]">
+        <div className="border-b border-[#1E2E54]/60 bg-[#070C1A]/95 px-4 py-1 text-center text-[11px] font-medium text-[#A7B6D4]">
           MIT Academy of Engineering, Pune · Alandi Campus
         </div>
 
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:gap-6 sm:px-6 lg:px-8">
-          {/* Zone 1: Typographic crest + wordmark */}
+          {/* Zone 1: Typographic crest + wordmark (triple-click Easter egg) */}
           <button
             type="button"
-            onClick={() => navigateDirect('home', 'Returned home via wordmark.')}
+            onClick={handleCrestWordmarkClick}
+            title="BugVersity Home (try triple-clicking)"
             className="flex shrink-0 items-center gap-2.5 whitespace-nowrap text-left transition-colors hover:text-[#FBBF24] cursor-pointer"
           >
             <MitaoeCrest compact />
@@ -86,7 +124,7 @@ export function AppShell({ children }: AppShellProps) {
             })}
           </nav>
 
-          {/* Zone 3: Sound toggle + Confusion Meter chip + mobile menu trigger */}
+          {/* Zone 3: Sound toggle + interactive Ragebait/Confusion Meter chip + mobile menu */}
           <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
             <button
               type="button"
@@ -106,16 +144,22 @@ export function AppShell({ children }: AppShellProps) {
               <span>Sound: {soundEnabled ? 'On' : 'Off'}</span>
             </button>
 
-            <div
-              aria-live="polite"
-              aria-label={`Confusion meter: ${confusionCount}`}
-              className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#F59E0B]/35 bg-[#101A32] px-3 py-1.5 text-xs font-medium text-[#FDE68A]"
+            <button
+              type="button"
+              onClick={toggleRagebaitPanel}
+              aria-expanded={ragebaitOpen}
+              aria-label={`Confusion meter: ${confusionCount}. Click to toggle Ragebait Meter breakdown.`}
+              className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                ragebaitOpen
+                  ? 'border-[#FBBF24] bg-[#F59E0B]/22 text-[#FEF3C7]'
+                  : 'border-[#F59E0B]/35 bg-[#101A32] text-[#FDE68A] hover:border-[#FBBF24]'
+              }`}
             >
               <span className="hidden sm:inline">Confusion</span>
               <span className="font-mono text-sm font-semibold tabular-nums text-[#FBBF24]">
                 {confusionCount}
               </span>
-            </div>
+            </button>
 
             <button
               type="button"
@@ -177,10 +221,24 @@ export function AppShell({ children }: AppShellProps) {
         {children}
       </main>
 
-      {/* Quiet Footer with required challenge disclaimer */}
-      <footer className="relative z-10 border-t border-[#1E2E54]/80 bg-[#080E1D]/60 px-4 pb-24 pt-6 text-center text-xs text-[#9FB0CF] sm:pb-10">
-        <p className="font-medium text-[#CBD5E1]">{MITAOE_CREDIT_LINE}</p>
-        <p className="mt-1 text-[11px] text-[#7D91B8]">
+      {/* Quiet Footer with required challenge disclaimer + Easter Egg #3 */}
+      <footer className="relative z-10 border-t border-[#1E2E54]/80 bg-[#070C1A]/75 px-4 pb-28 pt-6 text-center text-xs text-[#9FB0CF] sm:pb-12">
+        <p className="font-medium text-[#CBD5E1]">
+          Built for the MITAOE BUG_03 challenge.{' '}
+          <button
+            type="button"
+            onClick={() =>
+              triggerEasterEgg(
+                'footer_confession',
+                'Easter egg found! Even Prof. A. Paradox is three nested divs in a trench coat.',
+              )
+            }
+            className="underline decoration-[#2C4070] underline-offset-4 transition-colors hover:text-[#FDE68A] hover:decoration-[#F59E0B] cursor-pointer"
+          >
+            No real student data used.
+          </button>
+        </p>
+        <p className="mt-1.5 text-[11px] text-[#7D91B8]">
           Fictional departments &amp; humour aimed purely at the portal · Audio is optional and off by default.
         </p>
       </footer>
@@ -213,6 +271,7 @@ export function AppShell({ children }: AppShellProps) {
       {/* Modals & Effects */}
       <BugJournalModal />
       <ResetConfirmModal />
+      <SurvivalCertificateModal />
       <ConfettiBurst />
       <ToastStack />
     </div>
